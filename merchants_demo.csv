@@ -1,0 +1,22 @@
+Mã cửa hàng,Tên cửa hàng,Ngành hàng,Khu vực,Gói sản phẩm đang dùng,Sales phụ trách,Số ngày chưa có GD,Doanh số tuần này (VND),Doanh số TB 4 tuần (VND),Số đơn tuần này,Số đơn TB 4 tuần,Số GD lỗi (7 ngày),Số lần báo lỗi (14 ngày),Trạng thái đồng bộ
+merchant_id,merchant_name,category,district,product_tier,sales_owner,days_since_last_tx,gmv_this_week,gmv_avg_4w,tx_count_this_week,tx_count_avg_4w,failed_tx_count_7d,support_tickets_14d,sync_status
+SP-HCM-001,Cà phê Sáng Đoàn Văn Bơ,F&B - Cà phê,Quận 4,SmartPOS,Minh Anh,6,4.500.000,22.000.000,28,140,7,2,OK
+SP-HCM-002,Quán Cơm Tấm Bến Vân Đồn,Quán ăn,Quận 4,SmartPOS,Minh Anh,11,0,31.000.000,0,190,0,0,OK
+SP-HCM-003,Tạp hóa Cô Ba Bình Thạnh,Tạp hóa,Bình Thạnh,QR SmartPay + Loa,Quốc Bảo,5,5.200.000,26.000.000,40,210,5,1,OK
+SP-HCM-004,Shop Thời Trang Nắng Mới,Thời trang,Quận 1,SmartPOS,Thu Hà,5,12.000.000,48.000.000,14,60,1,1,OK
+SP-HCM-005,Trà Sữa Phố Thị,F&B - Cà phê,Thủ Đức,QR SmartPay + Loa,Quốc Bảo,3,11.500.000,21.000.000,95,180,2,0,OK
+SP-HCM-006,Phở Bò Gia Truyền 88,Quán ăn,Gò Vấp,SmartPOS,Minh Anh,4,16.000.000,30.000.000,105,195,1,1,OK
+SP-HCM-007,Tiệm Bánh Mì Sài Gòn Xưa,Quán ăn,Quận 3,QR SmartPay + Loa,Thu Hà,3,8.400.000,16.800.000,140,270,0,0,OK
+SP-HCM-008,Hoa Tươi Thảo Điền,Dịch vụ/Spa,Thủ Đức,SmartPOS,Quốc Bảo,4,18.500.000,35.000.000,22,45,3,1,OK
+SP-HCM-009,Mini Mart Hoàng Diệu,Tạp hóa,Quận 4,SmartPOS,Minh Anh,2,21.000.000,42.000.000,160,310,2,1,OK
+SP-HCM-010,Cà phê Rang Xay Nguyễn Trãi,F&B - Cà phê,Quận 1,QR SmartPay + Loa,Thu Hà,0,42.000.000,32.000.000,410,320,0,0,OK
+SP-HCM-011,Bếp Nhà Nướng Lẩu,Quán ăn,Bình Thạnh,SmartPOS,Quốc Bảo,0,78.000.000,58.000.000,195,150,1,0,OK
+SP-HCM-012,Mỹ Phẩm Hàn Quốc Xinh,Thời trang,Gò Vấp,SmartPOS,Minh Anh,0,96.000.000,72.000.000,148,115,0,0,OK
+SP-HCM-013,Tiệm Giặt Ủi Sạch Nhanh,Dịch vụ/Spa,Quận 4,QR SmartPay + Loa,Minh Anh,0,12.800.000,12.000.000,132,125,0,0,OK
+SP-HCM-014,Cà phê Sân Vườn Phan Xích Long,F&B - Cà phê,Phú Nhuận,SmartPOS + SmartSME,Thu Hà,0,54.000.000,51.000.000,360,345,1,0,OK
+SP-HCM-015,Bún Bò Huế Cô Lan,Quán ăn,Bình Thạnh,QR SmartPay + Loa,Quốc Bảo,1,19.200.000,21.000.000,240,260,0,0,OK
+SP-HCM-016,Tiệm Tóc Nam Classic,Dịch vụ/Spa,Quận 3,SmartPOS,Thu Hà,1,25.500.000,26.000.000,118,120,0,0,OK
+SP-HCM-017,Tạp hóa Gia Đình Tân Bình,Tạp hóa,Tân Bình,QR SmartPay + Loa,Quốc Bảo,0,28.000.000,25.000.000,290,265,0,0,OK
+SP-HCM-018,Spa Thư Giãn Sen Việt,Dịch vụ/Spa,Quận 1,SmartPOS + SmartSME,Thu Hà,0,65.000.000,50.000.000,92,72,0,0,OK
+SP-HCM-019,Nhà Thuốc An Tâm,Dịch vụ/Spa,Quận 7,SmartPOS,Minh Anh,,,45.000.000,,280,0,0,SYNC_ERROR
+SP-HCM-020,Quán Ốc Đêm Vĩnh Khánh,Quán ăn,Quận 4,QR SmartPay + Loa,Quốc Bảo,,,33.000.000,,165,0,1,SYNC_ERROR
