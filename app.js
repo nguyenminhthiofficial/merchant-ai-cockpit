@@ -211,7 +211,8 @@
     'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline>',
     'shield-alert': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path>',
     'package': '<path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path>',
-    'trash-2': '<path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>'
+    'trash-2': '<path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>',
+    'arrow-left': '<path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path>'
   };
 
   function icon(name, extraClass) {
@@ -524,6 +525,7 @@
       sheetUrl: ''
     },
     activeTab: 'cockpit',
+    mobilePane: 'list', // 'list' | 'detail' (used when viewport <= 1024px)
     selectedMerchantId: 'SP-HCM-001',
     sandboxPresetId: 'SP-HCM-001',
     detailSubTab: 'sales', // 'sales' | 'merchant'
@@ -1778,6 +1780,7 @@
 
   function setPriorityFilter(val) {
     state.filters.priority = val;
+    state.mobilePane = 'list';
     const sel = document.getElementById('filter-priority');
     if (sel) sel.value = val;
     renderCockpit();
@@ -1797,11 +1800,13 @@
     state.filters.district = distEl ? distEl.value : 'ALL';
     state.filters.owner = ownerEl ? ownerEl.value : 'ALL';
     state.filters.tier = tierEl ? tierEl.value : 'ALL';
+    state.mobilePane = 'list';
     renderCockpit();
   }
 
   function clearSearchInput() {
     state.filters.search = '';
+    state.mobilePane = 'list';
     if (typeof document !== 'undefined') {
       const searchEl = document.getElementById('filter-search');
       if (searchEl) {
@@ -1819,6 +1824,7 @@
     }
     if (Object.prototype.hasOwnProperty.call(state.filters, filterKey)) {
       state.filters[filterKey] = 'ALL';
+      state.mobilePane = 'list';
       if (typeof document !== 'undefined') {
         const elMap = {
           priority: 'filter-priority',
@@ -1843,6 +1849,7 @@
       owner: 'ALL',
       tier: 'ALL'
     };
+    state.mobilePane = 'list';
     if (typeof document !== 'undefined') {
       const s = document.getElementById('filter-search');
       const p = document.getElementById('filter-priority');
@@ -1995,11 +2002,54 @@
     `).join('');
   }
 
+  function syncMobilePaneVisibility(filteredCount) {
+    if (typeof document === 'undefined') return;
+    const queueCard = document.getElementById('queue-panel-card');
+    const detailCard = document.getElementById('merchant-detail');
+    const btnList = document.getElementById('btn-mobile-pane-list');
+    const btnDetail = document.getElementById('btn-mobile-pane-detail');
+
+    const isDetail = state.mobilePane === 'detail';
+    if (queueCard) queueCard.classList.toggle('mobile-pane-hidden', isDetail);
+    if (detailCard) detailCard.classList.toggle('mobile-pane-hidden', !isDetail);
+
+    if (btnList) {
+      btnList.classList.toggle('mobile-pane-btn--active', !isDetail);
+      const countLabel = typeof filteredCount === 'number' ? ` (${filteredCount})` : '';
+      btnList.innerHTML = `<span>Danh sách hàng đợi${countLabel}</span>`;
+    }
+    if (btnDetail) {
+      btnDetail.classList.toggle('mobile-pane-btn--active', isDetail);
+      const idLabel = state.selectedMerchantId ? ` (${escapeHtml(state.selectedMerchantId)})` : '';
+      btnDetail.innerHTML = `<span>Hồ sơ chi tiết${idLabel}</span>`;
+    }
+  }
+
+  function setMobilePane(pane, shouldScroll) {
+    state.mobilePane = pane === 'detail' ? 'detail' : 'list';
+    syncMobilePaneVisibility();
+    if (shouldScroll && typeof window !== 'undefined' && typeof document !== 'undefined' && window.innerWidth <= 1024) {
+      const switcher = document.getElementById('mobile-pane-switcher');
+      if (switcher && typeof switcher.scrollIntoView === 'function') {
+        switcher.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+
   function selectMerchant(id) {
     state.selectedMerchantId = id;
     state.detailSubTab = 'sales';
     state.merchantQaKey = 'gmv';
-    renderCockpit();
+    state.mobilePane = 'detail';
+    if (typeof document !== 'undefined') {
+      renderCockpit();
+      if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
+        const switcher = document.getElementById('mobile-pane-switcher');
+        if (switcher && typeof switcher.scrollIntoView === 'function') {
+          switcher.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
   }
 
   function switchDetailSubTab(subTab) {
@@ -2128,6 +2178,7 @@
     }
 
     renderMerchantDetail();
+    syncMobilePaneVisibility(filtered.length);
     updateHeaderStatus();
   }
 
@@ -2571,6 +2622,14 @@
     }
 
     container.innerHTML = `
+      <div class="mobile-back-bar">
+        <button type="button" id="btn-mobile-back-list" onclick="setMobilePane('list', true)" class="btn btn-xs btn-outline">
+          ${icon('arrow-left', 'icon-sm')}
+          <span>Quay lại danh sách hàng đợi</span>
+        </button>
+        <span class="mono text-faint" style="font-size:11px">${escapeHtml(m.id)}</span>
+      </div>
+
       <div class="detail-header">
         <div>
           <div class="flex-wrap-gap">
@@ -3190,6 +3249,7 @@
     clearSearchInput,
     clearSingleFilter,
     resetFilters,
+    setMobilePane,
     selectMerchant,
     switchDetailSubTab,
     selectMerchantQa,

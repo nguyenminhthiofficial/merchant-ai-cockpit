@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Merchant AI Cockpit — Cảnh báo Rời bỏ, Trợ lý Sales &amp; Gợi ý Tăng trưởng</title>
   <meta name="description" content="Bản demo sống Merchant AI Cockpit: Cảnh báo rời bỏ điểm bán (Churn Detection), Trợ lý Sales AI, Đề xuất bán chéo/giữ chân và Cổng kiểm duyệt chất lượng Audit_Gate trên dữ liệu mô phỏng." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F15A24'/%3E%3Ctext x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='800' text-anchor='middle' fill='white'%3ESP%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -134,10 +135,20 @@
         </div>
       </div>
 
+      <!-- Mobile Master-Detail View Switcher (Visible <= 1024px) -->
+      <div id="mobile-pane-switcher" class="card mobile-pane-switcher" role="tablist" aria-label="Chuyển khung nhìn trên di động">
+        <button type="button" id="btn-mobile-pane-list" onclick="setMobilePane('list')" class="mobile-pane-btn mobile-pane-btn--active">
+          <span>Danh sách hàng đợi</span>
+        </button>
+        <button type="button" id="btn-mobile-pane-detail" onclick="setMobilePane('detail')" class="mobile-pane-btn">
+          <span>Hồ sơ chi tiết</span>
+        </button>
+      </div>
+
       <!-- Master-Detail Workspace -->
-      <div class="workspace-grid">
+      <div id="cockpit-workspace" class="workspace-grid">
         <!-- Left Column: Operational Queue -->
-        <div class="card queue-panel">
+        <div id="queue-panel-card" class="card queue-panel">
           <div class="panel-header">
             <span class="panel-header-title">Hàng đợi xử lý hôm nay</span>
             <span id="list-count-badge" class="panel-header-count tabular-nums">20 điểm bán</span>
