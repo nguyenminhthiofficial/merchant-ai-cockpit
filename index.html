@@ -3,186 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartPay Sales & Churn AI Cockpit — AI Product Demo</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
+  <title>Merchant AI Cockpit — Cảnh báo Rời bỏ, Trợ lý Sales &amp; Gợi ý Tăng trưởng</title>
+  <meta name="description" content="Bản demo sống Merchant AI Cockpit: Cảnh báo rời bỏ điểm bán (Churn Detection), Trợ lý Sales AI, Đề xuất bán chéo/giữ chân và Cổng kiểm duyệt chất lượng Audit_Gate trên dữ liệu mô phỏng." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F15A24'/%3E%3Ctext x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='800' text-anchor='middle' fill='white'%3ESP%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            smartpay: {
-              orange: '#F15A24',
-              orangeHover: '#D94B18',
-              navy: '#0F172A',
-            }
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #F4F5F7;
-      color: #111827;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    /* Custom subtle scrollbars */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D1D5DB;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #9CA3AF;
-    }
-    /* Range slider styling */
-    input[type="range"] {
-      accent-color: #F15A24;
-      height: 4px;
-    }
-    .toast-enter {
-      animation: slideUp 0.2s ease-out forwards;
-    }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-[#F4F5F7] text-[#111827] antialiased text-[13px]">
+<body>
 
   <!-- ==================== ENTERPRISE TOP BAR ==================== -->
-  <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6">
-      <div class="h-14 flex items-center justify-between gap-4">
-        <!-- Brand & Workspace Context -->
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="w-7 h-7 rounded-md bg-[#F15A24] text-white font-extrabold text-xs tracking-tight flex items-center justify-center">SP</span>
-            <span class="text-sm font-bold tracking-tight text-slate-900">SmartPay</span>
+  <header class="site-header">
+    <div class="container">
+      <div class="topbar">
+        <div class="brand-group">
+          <div class="brand-logo">
+            <span class="brand-mark">SP</span>
+            <span class="brand-name">Merchant AI Cockpit</span>
           </div>
-          <span class="text-slate-300 select-none">/</span>
-          <div class="min-w-0">
-            <h1 class="text-sm font-semibold text-slate-800 truncate">Quản trị Điểm bán &amp; Cảnh báo Rời bỏ</h1>
-          </div>
-          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200/80">
-            TP.HCM &bull; Tuần 52
-          </span>
+          <span class="brand-divider">/</span>
+          <h1 class="page-title">Quản trị Điểm bán &amp; Cảnh báo Rời bỏ</h1>
+          <span class="context-chip">TP.HCM &bull; Tuần 52</span>
         </div>
 
-        <!-- Right Operational Status -->
-        <div class="flex items-center gap-3 shrink-0">
-          <span class="hidden lg:inline text-[11px] text-slate-500 tabular-nums">
-            Dữ liệu chốt: 06:00 &bull; Bỏ qua 40% điểm ổn định
+        <div class="topbar-right">
+          <span id="topbar-skip-meta" class="topbar-meta tabular-nums">
+            Dữ liệu chốt: 06:00 &bull; Bỏ qua 40% điểm không cần gọi AI
           </span>
-          <div id="header-audit-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+          <div id="header-audit-badge" class="status-pill status-pill--pass tabular-nums">
+            <span class="dot dot--emerald"></span>
             <span>Kiểm duyệt: 12/12 Đạt</span>
           </div>
         </div>
       </div>
 
       <!-- Clean Underline Navigation Tabs -->
-      <nav class="flex items-center gap-6 -mb-px overflow-x-auto">
-        <button id="nav-cockpit" onclick="switchTab('cockpit')" class="nav-btn py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 border-[#F15A24] text-slate-900 transition-colors whitespace-nowrap flex items-center gap-1.5">
+      <nav class="nav-tabs" aria-label="Điều hướng phân hệ">
+        <button type="button" id="nav-cockpit" onclick="switchTab('cockpit')" class="nav-tab nav-tab--active">
           <span>Danh sách ưu tiên</span>
-          <span class="text-[11px] font-medium text-slate-400 tabular-nums">(20)</span>
+          <span id="nav-cockpit-count" class="nav-tab-count tabular-nums">(20)</span>
         </button>
-        <button id="nav-sandbox" onclick="switchTab('sandbox')" class="nav-btn py-2.5 text-xs sm:text-[13px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors whitespace-nowrap">
-          Mô phỏng điểm rủi ro
+        <button type="button" id="nav-sandbox" onclick="switchTab('sandbox')" class="nav-tab">
+          <span>Mô phỏng điểm rủi ro</span>
         </button>
-        <button id="nav-audit" onclick="switchTab('audit')" class="nav-btn py-2.5 text-xs sm:text-[13px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors whitespace-nowrap">
-          Kiểm soát chất lượng &amp; Luồng xử lý
+        <button type="button" id="nav-audit" onclick="switchTab('audit')" class="nav-tab">
+          <span>Kiểm soát chất lượng &amp; Luồng xử lý</span>
         </button>
       </nav>
     </div>
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4">
+  <main class="main-content container">
+
+    <!-- Global Flexible CSV / Google Sheets Data Layer Bar -->
+    <section id="data-source-bar" class="card data-source-bar" aria-label="Nguồn dữ liệu CSV">
+      <!-- Rendered dynamically by app.js -->
+    </section>
 
     <!-- ========================================================= -->
     <!-- TAB 1: DANH SÁCH ƯU TIÊN (COCKPIT)                        -->
     <!-- ========================================================= -->
-    <section id="tab-cockpit" class="space-y-3.5">
+    <section id="tab-cockpit" class="stack-md">
       <!-- Unified Hairline KPI Strip -->
-      <div id="kpi-cards-grid" class="bg-white rounded-lg border border-slate-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
-        <!-- Rendered by JS -->
+      <div id="kpi-cards-grid" class="card kpi-grid">
+        <!-- Rendered by app.js -->
       </div>
 
-      <!-- Compact Toolbar Filter Bar -->
-      <div class="bg-white rounded-lg border border-slate-200 px-3 py-2.5 flex flex-wrap items-center gap-2">
-        <div class="relative flex-1 min-w-[210px]">
-          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-          <input id="filter-search" type="text" placeholder="Tìm tên cửa hàng, mã SP-HCM, quận..." oninput="updateFilters()"
-            class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-slate-400" />
+      <!-- Multi-Dimension Filter & Accent-Insensitive Search Panel -->
+      <div class="card filter-panel">
+        <div class="filter-controls-row">
+          <div class="search-box">
+            <span class="search-box-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </span>
+            <input
+              id="filter-search"
+              type="text"
+              placeholder="Tìm không dấu / có dấu: tên quán, mã SP, ngành, quận, lý do..."
+              oninput="updateFilters()"
+              class="search-input"
+            />
+            <button
+              type="button"
+              id="btn-clear-search"
+              onclick="clearSearchInput()"
+              class="search-clear-btn hidden"
+              aria-label="Xóa từ khóa tìm kiếm"
+              title="Xóa tìm kiếm"
+            >&#10005;</button>
+          </div>
+
+          <div class="filter-selects-wrap">
+            <select id="filter-priority" onchange="updateFilters()" aria-label="Lọc theo mức rủi ro và nhóm ưu tiên" class="select-control">
+              <option value="ALL">Mức rủi ro: Tất cả (20)</option>
+            </select>
+
+            <select id="filter-category" onchange="updateFilters()" aria-label="Lọc theo ngành hàng" class="select-control">
+              <option value="ALL">Ngành hàng: Tất cả</option>
+            </select>
+
+            <select id="filter-district" onchange="updateFilters()" aria-label="Lọc theo khu vực" class="select-control">
+              <option value="ALL">Khu vực: Tất cả</option>
+            </select>
+
+            <select id="filter-owner" onchange="updateFilters()" aria-label="Lọc theo nhân viên phụ trách" class="select-control">
+              <option value="ALL">Sales: Tất cả</option>
+            </select>
+
+            <select id="filter-tier" onchange="updateFilters()" aria-label="Lọc theo gói sản phẩm" class="select-control">
+              <option value="ALL">Gói SP: Tất cả</option>
+            </select>
+          </div>
         </div>
 
-        <select id="filter-priority" onchange="updateFilters()" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-400 font-medium text-slate-700">
-          <option value="ALL">Phân nhóm: Tất cả (20)</option>
-          <option value="P1 - Khẩn cấp">P1 - Khẩn cấp (4)</option>
-          <option value="P2 - Cảnh báo sớm">P2 - Cảnh báo sớm (5)</option>
-          <option value="UPSELL">Cơ hội Upsell (3)</option>
-          <option value="P3_STABLE">P3 - Ổn định (6)</option>
-          <option value="SYS - Kiểm tra đồng bộ">Lỗi đồng bộ (2)</option>
-        </select>
+        <div class="filter-status-row">
+          <div class="filter-status-left">
+            <span id="filter-result-count" class="filter-result-count tabular-nums">Đang hiển thị 20 / 20 điểm bán</span>
+            <div id="active-filter-chips" class="flex-wrap-gap"></div>
+          </div>
 
-        <select id="filter-owner" onchange="updateFilters()" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-400 font-medium text-slate-700">
-          <option value="ALL">Phụ trách: Tất cả</option>
-          <option value="Minh Anh">Minh Anh</option>
-          <option value="Quốc Bảo">Quốc Bảo</option>
-          <option value="Thu Hà">Thu Hà</option>
-        </select>
+          <button type="button" id="btn-reset-filters" onclick="resetFilters()" class="btn btn-xs btn-outline">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>
+            </svg>
+            <span>Đặt lại bộ lọc</span>
+          </button>
+        </div>
+      </div>
 
-        <select id="filter-tier" onchange="updateFilters()" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-400 font-medium text-slate-700">
-          <option value="ALL">Gói dịch vụ: Tất cả</option>
-          <option value="QR SmartPay + Loa">QR SmartPay + Loa</option>
-          <option value="SmartPOS">SmartPOS</option>
-          <option value="SmartPOS + SmartSME">SmartPOS + SmartSME</option>
-        </select>
-
-        <button onclick="resetFilters()" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition border border-transparent hover:border-slate-200 flex items-center gap-1">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span>Xóa lọc</span>
+      <!-- Mobile Master-Detail View Switcher (Visible <= 1024px) -->
+      <div id="mobile-pane-switcher" class="card mobile-pane-switcher" role="tablist" aria-label="Chuyển khung nhìn trên di động">
+        <button type="button" id="btn-mobile-pane-list" onclick="setMobilePane('list')" class="mobile-pane-btn mobile-pane-btn--active">
+          <span>Danh sách hàng đợi</span>
+        </button>
+        <button type="button" id="btn-mobile-pane-detail" onclick="setMobilePane('detail')" class="mobile-pane-btn">
+          <span>Hồ sơ chi tiết</span>
         </button>
       </div>
 
       <!-- Master-Detail Workspace -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div id="cockpit-workspace" class="workspace-grid">
         <!-- Left Column: Operational Queue -->
-        <div class="lg:col-span-5 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col">
-          <div class="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Hàng đợi xử lý hôm nay</span>
-            <span id="list-count-badge" class="text-[11px] font-semibold text-slate-600 tabular-nums">20 điểm bán</span>
+        <div id="queue-panel-card" class="card queue-panel">
+          <div class="panel-header">
+            <span class="panel-header-title">Hàng đợi xử lý hôm nay</span>
+            <span id="list-count-badge" class="panel-header-count tabular-nums">20 điểm bán</span>
           </div>
-          <div id="merchant-list" class="divide-y divide-slate-100 max-h-[760px] overflow-y-auto">
-            <!-- Rendered by JS -->
+          <div id="merchant-list" class="merchant-list">
+            <!-- Rendered by app.js -->
           </div>
         </div>
 
         <!-- Right Column: Merchant Inspector -->
-        <div id="merchant-detail" class="lg:col-span-7 bg-white rounded-lg border border-slate-200 p-5 space-y-5">
-          <!-- Rendered by JS -->
+        <div id="merchant-detail" class="card detail-panel detail-stack">
+          <!-- Rendered by app.js -->
         </div>
       </div>
     </section>
@@ -190,120 +168,112 @@
     <!-- ========================================================= -->
     <!-- TAB 2: MÔ PHỎNG ĐIỂM RỦI RO (LIVE SANDBOX)                -->
     <!-- ========================================================= -->
-    <section id="tab-sandbox" class="hidden space-y-4">
-      <div class="bg-white rounded-lg border border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+    <section id="tab-sandbox" class="hidden stack-md">
+      <div class="card sandbox-header">
         <div>
-          <h2 class="text-sm sm:text-base font-bold text-slate-900">Bộ mô phỏng công thức chấm điểm &amp; kiểm duyệt đầu ra</h2>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Điều chỉnh thông số giao dịch để kiểm tra độ nhạy của thang điểm <code class="text-[11px] bg-slate-100 px-1 py-0.5 rounded text-slate-700">Scoring_Engine</code> và thử các trường hợp sai số bị <code class="text-[11px] bg-slate-100 px-1 py-0.5 rounded text-slate-700">Audit_Gate</code> chặn lại.
+          <h2 style="font-size:15px;font-weight:700">Bộ mô phỏng công thức chấm điểm &amp; kiểm duyệt đầu ra</h2>
+          <p style="font-size:12px;color:#64748B;margin-top:2px">
+            Điều chỉnh thông số giao dịch để kiểm tra độ nhạy của thang điểm <code style="font-size:11px;background:#F1F5F9;padding:1px 5px;border-radius:4px">Scoring_Engine</code> và thử các trường hợp sai số bị <code style="font-size:11px;background:#F1F5F9;padding:1px 5px;border-radius:4px">Audit_Gate</code> chặn lại.
           </p>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <label class="text-xs text-slate-600 font-medium">Mẫu kiểm thử:</label>
-          <select id="sandbox-preset" onchange="loadSandboxPreset(this.value)" class="px-3 py-1.5 text-xs bg-white border border-slate-300 text-slate-800 rounded-md focus:outline-none focus:border-slate-500 font-medium">
-            <option value="SP-HCM-001">SP-HCM-001 — Cà phê Sáng (P1 Lỗi POS)</option>
-            <option value="SP-HCM-002">SP-HCM-002 — Cơm Tấm (P1 Ngừng 11 ngày)</option>
-            <option value="SP-HCM-003">SP-HCM-003 — Tạp hóa Cô Ba (P1 Lỗi Loa QR)</option>
-            <option value="SP-HCM-008">SP-HCM-008 — Hoa Tươi (P2 Cảnh báo sớm)</option>
-            <option value="SP-HCM-010">SP-HCM-010 — Cà phê Q1 (Upsell SmartPOS)</option>
-            <option value="SP-HCM-011">SP-HCM-011 — Bếp Nướng Lẩu (Upsell SmartSME)</option>
-            <option value="SP-HCM-018">SP-HCM-018 — Spa Sen Việt (Chặn chào trùng)</option>
-            <option value="SP-HCM-019">SP-HCM-019 — Nhà Thuốc (SYNC_ERROR)</option>
+        <div class="flex-wrap-gap">
+          <label for="sandbox-preset" style="font-size:12px;font-weight:500;color:#475569">Mẫu từ CSV đang mở:</label>
+          <select id="sandbox-preset" onchange="loadSandboxPreset(this.value)" class="select-control">
+            <!-- Dynamically populated from active CSV dataset -->
           </select>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Left Controls (5 cols) -->
-        <div class="lg:col-span-5 bg-white rounded-lg border border-slate-200 p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Tham số đầu vào (Raw_Merchants)</h3>
-            <button onclick="loadSandboxPreset('SP-HCM-001')" class="text-xs font-medium text-[#F15A24] hover:underline">Đặt lại</button>
+      <div class="workspace-grid">
+        <!-- Left Controls -->
+        <div class="card detail-panel stack-md">
+          <div class="flex-between" style="padding-bottom:10px;border-bottom:1px solid #F1F5F9">
+            <h3 class="section-eyebrow" style="color:#334155">Tham số đầu vào (Raw_Merchants)</h3>
+            <button type="button" onclick="resetSandboxPreset()" class="text-orange" style="font-size:12px;font-weight:600">Đặt lại</button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="two-col-form">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Gói đang sử dụng</label>
-              <select id="sb-tier" onchange="updateSandbox()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md font-medium text-slate-800">
+              <label for="sb-tier" class="field-label">Gói đang sử dụng</label>
+              <select id="sb-tier" onchange="updateSandbox()" class="select-control" style="width:100%">
                 <option value="QR SmartPay + Loa">QR SmartPay + Loa</option>
                 <option value="SmartPOS">SmartPOS</option>
                 <option value="SmartPOS + SmartSME">SmartPOS + SmartSME</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Trạng thái đồng bộ</label>
-              <select id="sb-sync" onchange="updateSandbox()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md font-medium text-slate-800">
+              <label for="sb-sync" class="field-label">Trạng thái đồng bộ</label>
+              <select id="sb-sync" onchange="updateSandbox()" class="select-control" style="width:100%">
                 <option value="OK">OK (Bình thường)</option>
                 <option value="SYNC_ERROR">SYNC_ERROR (Mất đồng bộ)</option>
               </select>
             </div>
           </div>
 
-          <!-- Sliders -->
-          <div class="space-y-3.5 pt-1">
+          <div class="stack-md">
             <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-600">Số ngày chưa có giao dịch</span>
-                <span id="sb-days-val" class="font-semibold text-slate-900 tabular-nums">6 ngày</span>
+              <div class="slider-label-row">
+                <span class="text-muted">Số ngày chưa có giao dịch</span>
+                <span id="sb-days-val" class="tabular-nums" style="font-weight:600">6 ngày</span>
               </div>
-              <input id="sb-days" type="range" min="0" max="15" step="1" value="6" oninput="updateSandbox()" class="w-full" />
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-600">Doanh số tuần này</span>
-                <span id="sb-gmv-val" class="font-semibold text-slate-900 tabular-nums">4,5 tr đ</span>
-              </div>
-              <input id="sb-gmv" type="range" min="0" max="120000000" step="500000" value="4500000" oninput="updateSandbox()" class="w-full" />
+              <input id="sb-days" type="range" min="0" max="15" step="1" value="6" oninput="updateSandbox()" />
             </div>
 
             <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-600">Doanh số trung bình 4 tuần</span>
-                <span id="sb-gmv4w-val" class="font-semibold text-slate-700 tabular-nums">22,0 tr đ</span>
+              <div class="slider-label-row">
+                <span class="text-muted">Doanh số tuần này</span>
+                <span id="sb-gmv-val" class="tabular-nums" style="font-weight:600">4,5 tr đ</span>
               </div>
-              <input id="sb-gmv4w" type="range" min="10000000" max="100000000" step="1000000" value="22000000" oninput="updateSandbox()" class="w-full" />
+              <input id="sb-gmv" type="range" min="0" max="120000000" step="500000" value="4500000" oninput="updateSandbox()" />
             </div>
 
-            <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <div class="slider-label-row">
+                <span class="text-muted">Doanh số trung bình 4 tuần</span>
+                <span id="sb-gmv4w-val" class="tabular-nums" style="font-weight:600;color:#334155">22,0 tr đ</span>
+              </div>
+              <input id="sb-gmv4w" type="range" min="1000000" max="100000000" step="1000000" value="22000000" oninput="updateSandbox()" />
+            </div>
+
+            <div class="two-col-form">
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="text-slate-600">Số đơn tuần này</span>
-                  <span id="sb-tx-val" class="font-semibold text-slate-900 tabular-nums">28 đơn</span>
+                <div class="slider-label-row">
+                  <span class="text-muted">Số đơn tuần này</span>
+                  <span id="sb-tx-val" class="tabular-nums" style="font-weight:600">28 đơn</span>
                 </div>
-                <input id="sb-tx" type="range" min="0" max="500" step="5" value="28" oninput="updateSandbox()" class="w-full" />
+                <input id="sb-tx" type="range" min="0" max="500" step="1" value="28" oninput="updateSandbox()" />
               </div>
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="text-slate-600">Số đơn TB 4 tuần</span>
-                  <span id="sb-tx4w-val" class="font-semibold text-slate-700 tabular-nums">140 đơn</span>
+                <div class="slider-label-row">
+                  <span class="text-muted">Số đơn TB 4 tuần</span>
+                  <span id="sb-tx4w-val" class="tabular-nums" style="font-weight:600;color:#334155">140 đơn</span>
                 </div>
-                <input id="sb-tx4w" type="range" min="20" max="450" step="5" value="140" oninput="updateSandbox()" class="w-full" />
+                <input id="sb-tx4w" type="range" min="10" max="450" step="5" value="140" oninput="updateSandbox()" />
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="two-col-form">
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="text-slate-600">Giao dịch lỗi (7 ngày)</span>
-                  <span id="sb-fail-val" class="font-semibold text-red-700 tabular-nums">7</span>
+                <div class="slider-label-row">
+                  <span class="text-muted">Giao dịch lỗi (7 ngày)</span>
+                  <span id="sb-fail-val" class="tabular-nums text-red-dark" style="font-weight:700">7</span>
                 </div>
-                <input id="sb-fail" type="range" min="0" max="10" step="1" value="7" oninput="updateSandbox()" class="w-full" />
+                <input id="sb-fail" type="range" min="0" max="10" step="1" value="7" oninput="updateSandbox()" />
               </div>
               <div>
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="text-slate-600">Tickets hỗ trợ (14 ngày)</span>
-                  <span id="sb-tickets-val" class="font-semibold text-amber-700 tabular-nums">2</span>
+                <div class="slider-label-row">
+                  <span class="text-muted">Tickets hỗ trợ (14 ngày)</span>
+                  <span id="sb-tickets-val" class="tabular-nums text-amber" style="font-weight:700">2</span>
                 </div>
-                <input id="sb-tickets" type="range" min="0" max="5" step="1" value="2" oninput="updateSandbox()" class="w-full" />
+                <input id="sb-tickets" type="range" min="0" max="5" step="1" value="2" oninput="updateSandbox()" />
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Right Live Results (7 cols) -->
-        <div id="sandbox-output" class="lg:col-span-7 space-y-4">
-          <!-- Rendered by JS -->
+        <!-- Right Live Results -->
+        <div id="sandbox-output" class="stack-md">
+          <!-- Rendered by app.js -->
         </div>
       </div>
     </section>
@@ -311,82 +281,81 @@
     <!-- ========================================================= -->
     <!-- TAB 3: KIỂM SOÁT CHẤT LƯỢNG & LUỒNG XỬ LÝ (AUDIT GATE)    -->
     <!-- ========================================================= -->
-    <section id="tab-audit" class="hidden space-y-4">
+    <section id="tab-audit" class="hidden stack-md">
       <!-- 5-Step Operational Pipeline -->
-      <div class="bg-white rounded-lg border border-slate-200 p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+      <div class="card detail-panel">
+        <div class="flex-between">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Quy trình xử lý 5 bước (Tách bạch tính toán định lượng và LLM)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Toàn bộ công thức chấm điểm và đối soát số liệu chạy bằng quy tắc cứng trước và sau bước sinh nội dung.</p>
+            <h2 style="font-size:14px;font-weight:700">Quy trình xử lý 5 bước (Tách bạch tính toán định lượng và LLM)</h2>
+            <p style="font-size:12px;color:#64748B;margin-top:2px">Toàn bộ công thức chấm điểm và đối soát số liệu chạy bằng quy tắc cứng trước và sau bước sinh nội dung.</p>
           </div>
-          <span class="text-[11px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">4 Tabs Google Sheets Sync</span>
+          <span class="context-chip mono">CSV / Google Sheets Live Sync</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <div class="p-3 rounded-md bg-slate-50 border border-slate-200">
-            <div class="text-[11px] font-mono font-semibold text-slate-500">01. Raw_Merchants</div>
-            <div class="text-xs font-bold text-slate-900 mt-1">Chuẩn hóa dữ liệu</div>
-            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Tách rõ số <code class="bg-white px-1 border border-slate-200 rounded">0</code> (ngừng bán) với ô trống <code class="bg-white px-1 border border-slate-200 rounded">SYNC_ERROR</code>.</p>
+        <div class="pipeline-grid">
+          <div class="pipeline-step">
+            <div class="mono text-muted" style="font-size:11px;font-weight:600">01. Raw_Merchants</div>
+            <div style="font-size:12px;font-weight:700;margin-top:4px">Chuẩn hóa dữ liệu CSV</div>
+            <p style="font-size:11px;color:#475569;margin-top:4px;line-height:1.5">Tách rõ số <code style="background:#fff;padding:0 4px;border:1px solid #E2E8F0;border-radius:3px">0</code> (ngừng bán) với ô trống <code style="background:#fff;padding:0 4px;border:1px solid #E2E8F0;border-radius:3px">SYNC_ERROR</code>.</p>
           </div>
-          <div class="p-3 rounded-md bg-slate-50 border border-slate-200">
-            <div class="text-[11px] font-mono font-semibold text-slate-500">02. Scoring_Engine</div>
-            <div class="text-xs font-bold text-slate-900 mt-1">Chấm điểm công thức</div>
-            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Tính Churn Score (0–100), phân tầng P1–P3, cờ Upsell và công tắc <code class="bg-white px-1 border border-slate-200 rounded">Trigger_AI</code>.</p>
+          <div class="pipeline-step">
+            <div class="mono text-muted" style="font-size:11px;font-weight:600">02. Scoring_Engine</div>
+            <div style="font-size:12px;font-weight:700;margin-top:4px">Chấm điểm công thức</div>
+            <p style="font-size:11px;color:#475569;margin-top:4px;line-height:1.5">Tính Churn Score (0–100), phân tầng P1–P3, cờ Upsell và công tắc <code style="background:#fff;padding:0 4px;border:1px solid #E2E8F0;border-radius:3px">Trigger_AI</code>.</p>
           </div>
-          <div class="p-3 rounded-md bg-slate-50 border border-slate-200">
-            <div class="text-[11px] font-mono font-semibold text-[#F15A24]">03. AI_Outputs</div>
-            <div class="text-xs font-bold text-slate-900 mt-1">Sinh kịch bản chọn lọc</div>
-            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Chỉ gọi LLM cho 12/20 quán cần xử lý, cắt giảm 40% lượt gọi không cần thiết.</p>
+          <div class="pipeline-step">
+            <div class="mono text-orange" style="font-size:11px;font-weight:600">03. AI_Outputs</div>
+            <div style="font-size:12px;font-weight:700;margin-top:4px">Sinh kịch bản chọn lọc</div>
+            <p id="pipeline-step3-desc" style="font-size:11px;color:#475569;margin-top:4px;line-height:1.5">Chỉ gọi LLM cho 12/20 quán cần xử lý, cắt giảm 40,0% lượt gọi không cần thiết.</p>
           </div>
-          <div class="p-3 rounded-md bg-slate-50 border border-slate-200">
-            <div class="text-[11px] font-mono font-semibold text-emerald-700">04. Audit_Gate</div>
-            <div class="text-xs font-bold text-slate-900 mt-1">Đối soát 6 điều kiện</div>
-            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Khớp 1:1 VND, ngày ngừng GD, logic gói SP, lọc từ cấm &amp; kiểm tra đủ 3 ý Insights.</p>
+          <div class="pipeline-step">
+            <div class="mono text-emerald" style="font-size:11px;font-weight:600">04. Audit_Gate</div>
+            <div style="font-size:12px;font-weight:700;margin-top:4px">Đối soát 6 điều kiện</div>
+            <p style="font-size:11px;color:#475569;margin-top:4px;line-height:1.5">Khớp 1:1 VND, ngày ngừng GD, logic gói SP, lọc từ cấm &amp; kiểm tra đủ 3 ý Insights.</p>
           </div>
-          <div class="p-3 rounded-md bg-slate-50 border border-slate-200">
-            <div class="text-[11px] font-mono font-semibold text-slate-800">05. Sales Ops</div>
-            <div class="text-xs font-bold text-slate-900 mt-1">Thực thi &amp; Phản hồi</div>
-            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Xuất bản hàng đợi sáng cho Sales và ghi nhận kết quả cuộc gọi để tinh chỉnh trọng số.</p>
+          <div class="pipeline-step">
+            <div class="mono" style="font-size:11px;font-weight:600;color:#1E293B">05. Sales Ops</div>
+            <div style="font-size:12px;font-weight:700;margin-top:4px">Thực thi &amp; Phản hồi</div>
+            <p style="font-size:11px;color:#475569;margin-top:4px;line-height:1.5">Xuất bản hàng đợi sáng cho Sales và ghi nhận kết quả cuộc gọi để tinh chỉnh trọng số.</p>
           </div>
         </div>
       </div>
 
       <!-- 4 Operational Summary Cards -->
-      <div id="audit-summary-cards" class="bg-white rounded-lg border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
-        <!-- Rendered by JS -->
+      <div id="audit-summary-cards" class="card audit-summary-grid">
+        <!-- Rendered by app.js -->
       </div>
 
-      <!-- 12-row x 6-sensor Audit Gate Table -->
-      <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+      <!-- Dynamic N-row x 6-sensor Audit Gate Table -->
+      <div class="card" style="overflow:hidden">
+        <div class="panel-header" style="padding:12px 16px">
           <div>
-            <h3 class="text-xs sm:text-sm font-bold text-slate-900">Bảng kiểm duyệt 12 đầu ra AI (Audit_Gate)</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">KT1: Đúng đối tượng &bull; KT2: Khớp VND &bull; KT3: Khớp ngày &bull; KT4: Logic gói SP &bull; KT5: Chính sách &amp; độ dài &bull; KT6: Đủ 3 dòng Insights</p>
+            <h3 id="audit-matrix-title" style="font-size:13px;font-weight:700;color:#0F172A">Bảng kiểm duyệt 12 đầu ra AI (Audit_Gate)</h3>
+            <p style="font-size:11px;color:#64748B;margin-top:2px">KT1: Đúng đối tượng &bull; KT2: Khớp VND &bull; KT3: Khớp ngày &bull; KT4: Logic gói SP &bull; KT5: Chính sách &amp; độ dài &bull; KT6: Đủ 3 dòng Insights</p>
           </div>
-          <button id="btn-toggle-audit-fault" onclick="toggleAuditTableFault()" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-red-700 border border-red-300 hover:bg-red-50">
-            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+          <button type="button" id="btn-toggle-audit-fault" onclick="toggleAuditTableFault()" class="btn btn-danger-outline">
             <span>Giả lập lỗi ở SP-HCM-001</span>
           </button>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <div class="table-scroll">
+          <table class="audit-table">
             <thead>
-              <tr class="bg-slate-50/70 text-[11px] font-semibold text-slate-500 border-b border-slate-200">
-                <th class="py-2.5 px-4">Điểm bán</th>
-                <th class="py-2.5 px-3">Phân nhóm</th>
-                <th class="py-2.5 px-2 text-center">KT1</th>
-                <th class="py-2.5 px-2 text-center">KT2</th>
-                <th class="py-2.5 px-2 text-center">KT3</th>
-                <th class="py-2.5 px-2 text-center">KT4</th>
-                <th class="py-2.5 px-2 text-center">KT5</th>
-                <th class="py-2.5 px-2 text-center">KT6</th>
-                <th class="py-2.5 px-3 text-center">Kết quả</th>
-                <th class="py-2.5 px-4">Chi tiết kiểm duyệt</th>
+              <tr>
+                <th>Điểm bán</th>
+                <th>Phân nhóm</th>
+                <th class="text-center">KT1</th>
+                <th class="text-center">KT2</th>
+                <th class="text-center">KT3</th>
+                <th class="text-center">KT4</th>
+                <th class="text-center">KT5</th>
+                <th class="text-center">KT6</th>
+                <th class="text-center">Kết quả</th>
+                <th>Chi tiết kiểm duyệt</th>
               </tr>
             </thead>
-            <tbody id="audit-table-body" class="divide-y divide-slate-100 text-xs">
-              <!-- Rendered by JS -->
+            <tbody id="audit-table-body">
+              <!-- Rendered by app.js -->
             </tbody>
           </table>
         </div>
@@ -395,1415 +364,17 @@
 
   </main>
 
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="border-t border-slate-200 bg-white mt-auto">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-      <span>Bản mẫu kiểm chứng sản phẩm (API-Free Prototype) &bull; 100% dữ liệu giả lập, không sử dụng dữ liệu khách hàng thật.</span>
-      <span>Môi trường vận hành thực tế: ẩn danh PII &amp; gửi báo cáo qua SHOP SmartPay / Zalo OA chính chủ.</span>
+  <!-- ==================== FOOTER (SYNTHETIC DATA COMPLIANCE) ==================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Nguyên mẫu sản phẩm độc lập (API-Free Prototype) dùng 100% dữ liệu mô phỏng (synthetic data), không chứa PII hay dữ liệu khách hàng thực tế.</span>
+      <span>Môi trường vận hành chuẩn: ẩn danh PII &amp; đối soát tự động qua Audit_Gate trước khi xuất bản.</span>
     </div>
   </footer>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
-  <script>
-    // =========================================================================
-    // 1. EXACT DATASET: 20 MERCHANTS (RAW_MERCHANTS — SYNCED WITH GOOGLE SHEETS)
-    // =========================================================================
-    const RAW_MERCHANTS = [
-      { id: 'SP-HCM-001', name: 'Cà phê Sáng Đoàn Văn Bơ', category: 'F&B - Cà phê', district: 'Quận 4', product_tier: 'SmartPOS', sales_owner: 'Minh Anh', days: 6, gmv: 4500000, gmv4w: 22000000, tx: 28, tx4w: 140, fail: 7, tickets: 2, sync: 'OK' },
-      { id: 'SP-HCM-002', name: 'Quán Cơm Tấm Bến Vân Đồn', category: 'Quán ăn', district: 'Quận 4', product_tier: 'SmartPOS', sales_owner: 'Minh Anh', days: 11, gmv: 0, gmv4w: 31000000, tx: 0, tx4w: 190, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-003', name: 'Tạp hóa Cô Ba Bình Thạnh', category: 'Tạp hóa', district: 'Bình Thạnh', product_tier: 'QR SmartPay + Loa', sales_owner: 'Quốc Bảo', days: 5, gmv: 5200000, gmv4w: 26000000, tx: 40, tx4w: 210, fail: 5, tickets: 1, sync: 'OK' },
-      { id: 'SP-HCM-004', name: 'Shop Thời Trang Nắng Mới', category: 'Thời trang', district: 'Quận 1', product_tier: 'SmartPOS', sales_owner: 'Thu Hà', days: 5, gmv: 12000000, gmv4w: 48000000, tx: 14, tx4w: 60, fail: 1, tickets: 1, sync: 'OK' },
-      { id: 'SP-HCM-005', name: 'Trà Sữa Phố Thị', category: 'F&B - Cà phê', district: 'Thủ Đức', product_tier: 'QR SmartPay + Loa', sales_owner: 'Quốc Bảo', days: 3, gmv: 11500000, gmv4w: 21000000, tx: 95, tx4w: 180, fail: 2, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-006', name: 'Phở Bò Gia Truyền 88', category: 'Quán ăn', district: 'Gò Vấp', product_tier: 'SmartPOS', sales_owner: 'Minh Anh', days: 4, gmv: 16000000, gmv4w: 30000000, tx: 105, tx4w: 195, fail: 1, tickets: 1, sync: 'OK' },
-      { id: 'SP-HCM-007', name: 'Tiệm Bánh Mì Sài Gòn Xưa', category: 'Quán ăn', district: 'Quận 3', product_tier: 'QR SmartPay + Loa', sales_owner: 'Thu Hà', days: 3, gmv: 8400000, gmv4w: 16800000, tx: 140, tx4w: 270, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-008', name: 'Hoa Tươi Thảo Điền', category: 'Dịch vụ/Spa', district: 'Thủ Đức', product_tier: 'SmartPOS', sales_owner: 'Quốc Bảo', days: 4, gmv: 18500000, gmv4w: 35000000, tx: 22, tx4w: 45, fail: 3, tickets: 1, sync: 'OK' },
-      { id: 'SP-HCM-009', name: 'Mini Mart Hoàng Diệu', category: 'Tạp hóa', district: 'Quận 4', product_tier: 'SmartPOS', sales_owner: 'Minh Anh', days: 2, gmv: 21000000, gmv4w: 42000000, tx: 160, tx4w: 310, fail: 2, tickets: 1, sync: 'OK' },
-      { id: 'SP-HCM-010', name: 'Cà phê Rang Xay Nguyễn Trãi', category: 'F&B - Cà phê', district: 'Quận 1', product_tier: 'QR SmartPay + Loa', sales_owner: 'Thu Hà', days: 0, gmv: 42000000, gmv4w: 32000000, tx: 410, tx4w: 320, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-011', name: 'Bếp Nhà Nướng Lẩu', category: 'Quán ăn', district: 'Bình Thạnh', product_tier: 'SmartPOS', sales_owner: 'Quốc Bảo', days: 0, gmv: 78000000, gmv4w: 58000000, tx: 195, tx4w: 150, fail: 1, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-012', name: 'Mỹ Phẩm Hàn Quốc Xinh', category: 'Thời trang', district: 'Gò Vấp', product_tier: 'SmartPOS', sales_owner: 'Minh Anh', days: 0, gmv: 96000000, gmv4w: 72000000, tx: 148, tx4w: 115, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-013', name: 'Tiệm Giặt Ủi Sạch Nhanh', category: 'Dịch vụ/Spa', district: 'Quận 4', product_tier: 'QR SmartPay + Loa', sales_owner: 'Minh Anh', days: 0, gmv: 12800000, gmv4w: 12000000, tx: 132, tx4w: 125, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-014', name: 'Cà phê Sân Vườn Phan Xích Long', category: 'F&B - Cà phê', district: 'Phú Nhuận', product_tier: 'SmartPOS + SmartSME', sales_owner: 'Thu Hà', days: 0, gmv: 54000000, gmv4w: 51000000, tx: 360, tx4w: 345, fail: 1, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-015', name: 'Bún Bò Huế Cô Lan', category: 'Quán ăn', district: 'Bình Thạnh', product_tier: 'QR SmartPay + Loa', sales_owner: 'Quốc Bảo', days: 1, gmv: 19200000, gmv4w: 21000000, tx: 240, tx4w: 260, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-016', name: 'Tiệm Tóc Nam Classic', category: 'Dịch vụ/Spa', district: 'Quận 3', product_tier: 'SmartPOS', sales_owner: 'Thu Hà', days: 1, gmv: 25500000, gmv4w: 26000000, tx: 118, tx4w: 120, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-017', name: 'Tạp hóa Gia Đình Tân Bình', category: 'Tạp hóa', district: 'Tân Bình', product_tier: 'QR SmartPay + Loa', sales_owner: 'Quốc Bảo', days: 0, gmv: 28000000, gmv4w: 25000000, tx: 290, tx4w: 265, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-018', name: 'Spa Thư Giãn Sen Việt', category: 'Dịch vụ/Spa', district: 'Quận 1', product_tier: 'SmartPOS + SmartSME', sales_owner: 'Thu Hà', days: 0, gmv: 65000000, gmv4w: 50000000, tx: 92, tx4w: 72, fail: 0, tickets: 0, sync: 'OK' },
-      { id: 'SP-HCM-019', name: 'Nhà Thuốc An Tâm', category: 'Dịch vụ/Spa', district: 'Quận 7', product_tier: 'SmartPOS', sales_owner: 'Minh Anh', days: null, gmv: null, gmv4w: 45000000, tx: null, tx4w: 280, fail: 0, tickets: 0, sync: 'SYNC_ERROR' },
-      { id: 'SP-HCM-020', name: 'Quán Ốc Đêm Vĩnh Khánh', category: 'Quán ăn', district: 'Quận 4', product_tier: 'QR SmartPay + Loa', sales_owner: 'Quốc Bảo', days: null, gmv: null, gmv4w: 33000000, tx: null, tx4w: 165, fail: 0, tickets: 1, sync: 'SYNC_ERROR' }
-    ];
-
-    // =========================================================================
-    // 2. EXACT AI_OUTPUTS FOR 12 TRIGGERED MERCHANTS (SP-HCM-001 TO SP-HCM-012)
-    // =========================================================================
-    const AI_OUTPUTS = {
-      'SP-HCM-001': {
-        actionGroup: 'P1 - Khẩn cấp', citedGmv: 4500000, citedDays: 6,
-        rootCause: 'Trục trặc kỹ thuật SmartPOS nghiêm trọng (7 GD lỗi trong 7 ngày, 2 lần báo tổng đài) khiến quán ngừng quẹt 6 ngày và doanh số giảm 79,5%.',
-        action: 'Cử kỹ thuật kiểm tra/đổi máy SmartPOS trong ngày + kích hoạt QR SmartPay dự phòng',
-        script: 'Chào anh/chị quán Cà phê Sáng Đoàn Văn Bơ, em Minh Anh bên SmartPay ạ. Hệ thống ghi nhận máy POS quán mình có 7 giao dịch lỗi và 6 ngày chưa phát sinh đơn mới (doanh số tuần này 4,5 triệu). Em đã báo kỹ thuật qua kiểm tra máy trong hôm nay và gửi sẵn mã QR dự phòng để quán không bị gián đoạn khách nhé!',
-        insights: [
-          'Doanh số tuần này: 4,5 triệu VND (giảm 79,5% so với TB 22 triệu/tuần).',
-          'Số lượt giao dịch: 28 đơn (TB 4 tuần: 140 đơn); ghi nhận 7 giao dịch lỗi.',
-          'Gợi ý: Tạm dùng QR SmartPay trong lúc kỹ thuật kiểm tra lại kết nối máy POS.'
-        ]
-      },
-      'SP-HCM-002': {
-        actionGroup: 'P1 - Khẩn cấp', citedGmv: 0, citedDays: 11,
-        rootCause: 'Ngừng phát sinh giao dịch hoàn toàn suốt 11 ngày (0 VND so với TB 31 triệu/tuần) nhưng không ghi nhận lỗi kỹ thuật — nguy cơ cao đã chuyển sang đối thủ hoặc tạm nghỉ bán.',
-        action: 'Gọi xác minh tình trạng quán ngay hôm nay + khảo sát rào cản phí/đối thủ để giữ chân',
-        script: 'Chào anh/chị Quán Cơm Tấm Bến Vân Đồn, em Minh Anh SmartPay ạ. Em thấy máy POS quán mình đã 11 ngày chưa có giao dịch (tuần này 0 đồng so với mức đều 31 triệu/tuần). Không biết quán mình đang tạm nghỉ hay máy có bất tiện gì không để em ghé hỗ trợ ngay ạ?',
-        insights: [
-          'Doanh số tuần này: 0 VND (giảm 100,0% so với TB 31 triệu/tuần).',
-          'Thời gian ngừng giao dịch: 11 ngày liên tiếp, không ghi nhận lỗi kỹ thuật.',
-          'Gợi ý: Liên hệ nhân viên phụ trách nếu cần kiểm tra lại mức phí hoặc bảo trì máy POS.'
-        ]
-      },
-      'SP-HCM-003': {
-        actionGroup: 'P1 - Khẩn cấp', citedGmv: 5200000, citedDays: 5,
-        rootCause: 'Nghi ngờ lỗi loa báo thanh toán hoặc kết nối mạng QR (5 GD lỗi, 1 lần báo tổng đài), khiến chủ tiệm mất yên tâm và dừng dùng 5 ngày (doanh số giảm 80,0%).',
-        action: 'Kiểm tra/đổi loa thanh toán + hướng dẫn theo dõi biến động trên app SHOP SmartPay',
-        script: 'Cô Ba ơi, con Quốc Bảo bên SmartPay ạ. Con thấy tuần này tiệm mình bị 5 giao dịch lỗi và 5 ngày nay chưa có đơn QR mới (doanh số 5,2 triệu). Chiều nay con ghé kiểm tra lại loa báo tiền cho cô, nếu lỗi con hỗ trợ đổi loa mới để cô bán hàng yên tâm nhé!',
-        insights: [
-          'Doanh số tuần này: 5,2 triệu VND (giảm 80,0% so với TB 26 triệu/tuần).',
-          'Số lượt giao dịch: 40 đơn (TB 4 tuần: 210 đơn); phát sinh 5 giao dịch lỗi.',
-          'Gợi ý: Kiểm tra pin/SIM loa thanh toán và đối chiếu lịch sử trực tiếp trên ứng dụng SHOP SmartPay.'
-        ]
-      },
-      'SP-HCM-004': {
-        actionGroup: 'P1 - Khẩn cấp', citedGmv: 12000000, citedDays: 5,
-        rootCause: 'Doanh số giảm mạnh 75,0% kèm 5 ngày ngừng giao dịch dù chỉ có 1 GD lỗi và 1 ticket — có dấu hiệu chưa hài lòng sau lần hỗ trợ trước hoặc đang chia đơn sang kênh khác.',
-        action: 'Gọi xử lý dứt điểm yêu cầu hỗ trợ cũ + rà soát mức độ hài lòng về phí quẹt thẻ SmartPOS',
-        script: 'Chào chị bên Shop Thời Trang Nắng Mới, em Thu Hà SmartPay ạ. Em thấy gần đây shop có 1 yêu cầu hỗ trợ và 5 ngày nay chưa phát sinh giao dịch (tuần này 12 triệu so với TB 48 triệu). Em gọi hỏi thăm xem vấn đề trước đã được xử lý gọn chưa để em hỗ trợ trực tiếp cho chị nhé.',
-        insights: [
-          'Doanh số tuần này: 12 triệu VND (giảm 75,0% so với TB 48 triệu/tuần).',
-          'Số lượt giao dịch: 14 đơn, giá trị đơn TB đạt khoảng 857 nghìn VND/đơn.',
-          'Gợi ý: Duy trì thanh toán thẻ qua SmartPOS cho các hóa đơn giá trị cao để tăng tỷ lệ chốt đơn.'
-        ]
-      },
-      'SP-HCM-005': {
-        actionGroup: 'P2 - Cảnh báo sớm', citedGmv: 11500000, citedDays: 3,
-        rootCause: 'Giảm sớm cả doanh số (-45,2%) và số đơn (-47,2%) kèm 2 GD lỗi chưa báo tổng đài — có thể vắng khách hoặc nhân viên ca mới ít đưa mã QR SmartPay.',
-        action: 'Gửi tóm tắt doanh số tuần + kiểm tra nhanh loa QR và bổ sung bảng quét mã tại quầy',
-        script: 'Chào bạn quản lý Trà Sữa Phố Thị, mình là Quốc Bảo bên SmartPay. Tuần này quán mình đạt 11,5 triệu (giảm 45,2% so với TB 4 tuần) và có 2 giao dịch lỗi nhẹ. Mình gửi nhanh bảng tổng kết tuần, nếu loa QR hay biển quét mã cần hỗ trợ thay mới cứ nhắn mình nhé!',
-        insights: [
-          'Doanh số tuần này: 11,5 triệu VND (giảm 45,2% so với TB 21 triệu/tuần).',
-          'Số lượt giao dịch: 95 đơn (TB 4 tuần: 180 đơn), phát sinh 2 giao dịch lỗi.',
-          'Gợi ý: Đặt bảng QR SmartPay ngay quầy thu ngân và kiểm tra lại kết nối loa vào giờ cao điểm.'
-        ]
-      },
-      'SP-HCM-006': {
-        actionGroup: 'P2 - Cảnh báo sớm', citedGmv: 16000000, citedDays: 4,
-        rootCause: 'Đã 4 ngày chưa phát sinh giao dịch, doanh số giảm 46,7% và có 1 lần liên hệ tổng đài — cần chăm sóc sớm trước khi chuyển sang nhóm ngừng dùng hoàn toàn.',
-        action: 'Hỏi thăm kết quả xử lý ticket gần đây + gợi ý kết hợp QR SmartPay cho giờ cao điểm',
-        script: 'Chào anh/chị quán Phở Bò Gia Truyền 88, em Minh Anh SmartPay ạ. Em thấy quán mình đã 4 ngày chưa có đơn mới (tuần này đạt 16 triệu, giảm 46,7% so với TB 30 triệu) và vừa báo hỗ trợ 1 lần. Quán mình dùng máy POS dạo này có trục trặc gì không ạ để em ghé xử lý sớm?',
-        insights: [
-          'Doanh số tuần này: 16 triệu VND (giảm 46,7% so với TB 30 triệu/tuần).',
-          'Số lượt giao dịch: 105 đơn (TB 4 tuần: 195 đơn); giá trị đơn TB ổn định ~152 nghìn VND.',
-          'Gợi ý: Kết hợp QR SmartPay cho khách ăn sáng trả nhanh bên cạnh máy SmartPOS.'
-        ]
-      },
-      'SP-HCM-007': {
-        actionGroup: 'P2 - Cảnh báo sớm', citedGmv: 8400000, citedDays: 3,
-        rootCause: 'Không có lỗi kỹ thuật nhưng doanh số giảm 50,0% và ngừng 3 ngày — khả năng tiệm nghỉ bán vài ngày hoặc đang nhận chuyển khoản qua mã QR cá nhân.',
-        action: 'Nhắn tin thăm hỏi nhẹ nhàng + nhắc lợi ích quản lý doanh thu tập trung qua QR SmartPay',
-        script: 'Chào anh/chị Tiệm Bánh Mì Sài Gòn Xưa, em Thu Hà SmartPay ạ. Em gửi tiệm bảng tổng kết tuần này đạt 8,4 triệu (giảm 50,0% so với TB 16,8 triệu, 3 ngày gần đây chưa có giao dịch). Tiệm mình có cần em hỗ trợ in lại bảng QR mới cho khách dễ quét không ạ?',
-        insights: [
-          'Doanh số tuần này: 8,4 triệu VND (giảm 50,0% so với TB 16,8 triệu/tuần).',
-          'Số lượt giao dịch: 140 đơn thành công, tỷ lệ lỗi 0%.',
-          'Gợi ý: Gom thanh toán về một mã QR SmartPay giúp dễ tổng hợp doanh thu cuối ngày không cần đối soát tay.'
-        ]
-      },
-      'SP-HCM-008': {
-        actionGroup: 'P2 - Cảnh báo sớm', citedGmv: 18500000, citedDays: 4,
-        rootCause: 'Điểm rủi ro cao nhất nhóm P2 (59,8đ): doanh số giảm 47,1%, ngừng 4 ngày kèm 3 GD lỗi và 1 ticket — dễ ảnh hưởng các đơn hoa giá trị cao (~841 nghìn/đơn).',
-        action: 'Ưu tiên kiểm tra sóng 4G/Wi-Fi máy SmartPOS để đảm bảo quẹt thẻ mượt dịp cao điểm',
-        script: 'Chào chị bên Hoa Tươi Thảo Điền, em Quốc Bảo SmartPay ạ. Hệ thống báo máy POS shop mình có 3 giao dịch lỗi và 4 ngày chưa có đơn mới (tuần này 18,5 triệu, giảm 47,1%). Dịp cuối năm đơn hoa giá trị cao, để em hỗ trợ kiểm tra lại sóng máy POS ngay cho shop nhé!',
-        insights: [
-          'Doanh số tuần này: 18,5 triệu VND (giảm 47,1% so với TB 35 triệu/tuần).',
-          'Số lượt giao dịch: 22 đơn, giá trị đơn TB đạt ~841 nghìn VND nhưng có 3 GD lỗi.',
-          'Gợi ý: Kiểm tra lại kết nối SIM 4G/Wi-Fi của SmartPOS để tránh gián đoạn đơn hàng giá trị lớn.'
-        ]
-      },
-      'SP-HCM-009': {
-        actionGroup: 'P2 - Cảnh báo sớm', citedGmv: 21000000, citedDays: 2,
-        rootCause: 'Doanh số giảm 50,0% kèm 2 GD lỗi và 1 ticket hỗ trợ trong khi mới ngừng 2 ngày — đang giảm nhiệt sớm, dễ giữ chân nếu xử lý gọn lỗi thu ngân.',
-        action: 'Kiểm tra trạng thái ticket hỗ trợ + hướng dẫn thu ngân thao tác chuẩn trên SmartPOS',
-        script: 'Chào anh/chị Mini Mart Hoàng Diệu, em Minh Anh SmartPay ạ. Em thấy cửa hàng tuần này đạt 21 triệu (giảm 50,0% so với TB 42 triệu) và có 2 giao dịch lỗi gần đây. Em gửi báo cáo nhanh và hỏi thăm xem lỗi hôm trước đã ổn hẳn chưa để em hỗ trợ kịp cho quầy thu ngân nhé.',
-        insights: [
-          'Doanh số tuần này: 21 triệu VND (giảm 50,0% so với TB 42 triệu/tuần).',
-          'Số lượt giao dịch: 160 đơn (TB 4 tuần: 310 đơn), có 2 giao dịch lỗi.',
-          'Gợi ý: Đảm bảo máy SmartPOS luôn sạc đủ pin và cập nhật phiên bản mới để quẹt mượt giờ cao điểm.'
-        ]
-      },
-      'SP-HCM-010': {
-        actionGroup: 'UPSELL_SMARTPOS', citedGmv: 42000000, citedDays: 0,
-        rootCause: 'Tăng trưởng mạnh (+31,3% doanh số, 410 đơn/tuần, 0 lỗi) tại Quận 1 nhưng mới dùng QR + Loa — còn dư địa đón nhóm khách văn phòng và khách nước ngoài quẹt thẻ.',
-        action: 'Tư vấn nâng cấp lên máy SmartPOS chấp nhận thẻ nội địa, thẻ quốc tế và QR đa năng',
-        script: 'Chào anh/chị Cà phê Rang Xay Nguyễn Trãi, em Thu Hà SmartPay chúc mừng quán tuần này đạt 42 triệu (tăng 31,3% với 410 đơn)! Ở khu Quận 1 nhiều khách văn phòng và khách du lịch hay quẹt thẻ, em xin phép giới thiệu thêm máy SmartPOS để quán đón thêm nhóm khách này nhé!',
-        insights: [
-          'Doanh số tuần này: 42 triệu VND (tăng 31,3% so với TB 32 triệu/tuần).',
-          'Số lượt giao dịch: 410 đơn thành công, vận hành ổn định 0% lỗi.',
-          'Gợi ý: Trang bị thêm SmartPOS giúp nhận cả thẻ Visa/Mastercard/nội địa và in hóa đơn nhanh tại quầy.'
-        ]
-      },
-      'SP-HCM-011': {
-        actionGroup: 'UPSELL_SMARTSME', citedGmv: 78000000, citedDays: 0,
-        rootCause: 'Doanh số đạt 78 triệu/tuần (+34,5%), giá trị hóa đơn trung bình cao (400 nghìn/đơn) và đã dùng SmartPOS — phù hợp nhu cầu xoay vòng vốn nhập nguyên liệu cuối năm.',
-        action: 'Chúc mừng tăng trưởng + giới thiệu giải pháp tài chính doanh nghiệp SmartSME',
-        script: 'Chào anh/chị Bếp Nhà Nướng Lẩu, em Quốc Bảo SmartPay gửi báo cáo tuần này quán đạt 78 triệu (tăng 34,5% so với TB 58 triệu)! Dịp cuối năm lượng khách tăng mạnh, nếu quán cần thêm giải pháp vốn lưu động nhập hàng thì SmartPay có gói SmartSME xét theo lịch sử doanh thu POS, để em gửi thông tin anh/chị tham khảo nhé.',
-        insights: [
-          'Doanh số tuần này: 78 triệu VND (tăng 34,5% so với TB 58 triệu/tuần).',
-          'Số lượt giao dịch: 195 đơn, giá trị đơn TB đạt 400 nghìn VND.',
-          'Gợi ý: Với lịch sử doanh thu POS tăng trưởng đều, quán đủ điều kiện tham khảo giải pháp tài chính SmartSME để chủ động nguồn hàng.'
-        ]
-      },
-      'SP-HCM-012': {
-        actionGroup: 'UPSELL_SMARTSME', citedGmv: 96000000, citedDays: 0,
-        rootCause: 'Doanh thu dẫn đầu nhóm mẫu (96 triệu/tuần, tăng 33,3%, 0 lỗi giao dịch) và đã dùng SmartPOS — khách hàng tiềm năng lý tưởng cho giải pháp vốn nhập lô hàng mùa cao điểm.',
-        action: 'Tư vấn giải pháp tài chính SmartSME hỗ trợ nhập hàng mùa lễ Tết',
-        script: 'Chào chị bên Mỹ Phẩm Hàn Quốc Xinh, em Minh Anh SmartPay chúc mừng shop tuần này chạm 96 triệu (tăng 33,3% so với TB 72 triệu, 0 lỗi giao dịch)! Sắp vào mùa cao điểm mua sắm, nếu shop có kế hoạch nhập thêm lô hàng mới, em xin gửi thông tin gói tài chính SmartSME xét duyệt theo dòng tiền POS để chị tham khảo nhé.',
-        insights: [
-          'Doanh số tuần này: 96 triệu VND (tăng 33,3% so với TB 72 triệu/tuần).',
-          'Số lượt giao dịch: 148 đơn, giá trị đơn TB đạt ~649 nghìn VND, 0% lỗi.',
-          'Gợi ý: Cân nhắc giải pháp tài chính SmartSME để mở rộng tồn kho các dòng sản phẩm bán chạy dịp lễ Tết.'
-        ]
-      }
-    };
-
-    const BANNED_PHRASES = [
-      'cam kết 100%',
-      'miễn phí trọn đời',
-      'chắc chắn duyệt',
-      'bắt buộc',
-      'đảm bảo lời'
-    ];
-
-    // =========================================================================
-    // 3. APPLICATION STATE
-    // =========================================================================
-    const FEEDBACK_STORAGE_KEY = 'smartpay_cockpit_feedbacks_v1';
-
-    const state = {
-      activeTab: 'cockpit',
-      selectedMerchantId: 'SP-HCM-001',
-      detailSubTab: 'sales', // 'sales' | 'merchant'
-      merchantQaKey: 'gmv',
-      filters: {
-        search: '',
-        priority: 'ALL',
-        owner: 'ALL',
-        tier: 'ALL'
-      },
-      feedbacks: {}, // { merchantId: { status, note, timestamp } }
-      auditFaultInjected: false, // Tab 3 toggle fault for SP-HCM-001
-      sandboxAuditMode: 'clean'  // 'clean' | 'gmv_hallucination' | 'banned_phrase'
-    };
-
-    function loadFeedbacksFromStorage() {
-      try {
-        const raw = window.localStorage.getItem(FEEDBACK_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            state.feedbacks = parsed;
-          }
-        }
-      } catch (err) {
-        console.warn('Không thể đọc localStorage (chế độ sandbox/iFrame):', err);
-      }
-    }
-
-    function persistFeedbacksToStorage() {
-      try {
-        window.localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(state.feedbacks));
-      } catch (err) {
-        console.warn('Không thể ghi localStorage (chế độ sandbox/iFrame):', err);
-      }
-    }
-
-    // =========================================================================
-    // 4. FORMATTING & UTILITY HELPERS
-    // =========================================================================
-    function formatVND(num) {
-      if (num === null || num === undefined || Number.isNaN(num)) return '—';
-      return new Intl.NumberFormat('vi-VN').format(Math.round(num)) + ' đ';
-    }
-
-    function formatShortVND(num) {
-      if (num === null || num === undefined || Number.isNaN(num)) return '—';
-      if (num === 0) return '0 đ';
-      if (num >= 1000000) {
-        const tr = Math.round((num / 1000000 + Number.EPSILON) * 10) / 10;
-        return tr.toFixed(1).replace('.', ',') + ' tr đ';
-      }
-      return new Intl.NumberFormat('vi-VN').format(Math.round(num)) + ' đ';
-    }
-
-    function formatPct(pct) {
-      if (pct === null || pct === undefined || Number.isNaN(pct)) return '—';
-      const sign = pct > 0 ? '+' : (pct < 0 ? '-' : '');
-      const rounded = Math.round((Math.abs(pct * 100) + Number.EPSILON) * 10) / 10;
-      return sign + rounded.toFixed(1).replace('.', ',') + '%';
-    }
-
-    function formatScore(num) {
-      if (num === null || num === undefined || typeof num !== 'number') return 'DATA_CHECK';
-      const rounded = Math.round((num + Number.EPSILON) * 10) / 10;
-      return rounded.toFixed(1).replace('.', ',');
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function refreshIcons() {
-      try {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons();
-        }
-      } catch (err) {
-        console.warn('Lucide icon refresh skipped:', err);
-      }
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const styles = type === 'error'
-        ? 'bg-red-600 text-white'
-        : type === 'warning'
-        ? 'bg-amber-600 text-white'
-        : 'bg-slate-900 text-white';
-      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 ${styles}`;
-      toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
-      container.appendChild(toast);
-      refreshIcons();
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2800);
-    }
-
-    function copyTextSafe(text, label = 'Nội dung') {
-      try {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.left = '-9999px';
-        document.body.appendChild(textarea);
-        textarea.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(textarea);
-        if (ok) {
-          showToast(`Đã sao chép ${label}!`, 'success');
-        } else {
-          showToast('Không thể sao chép tự động, vui lòng bôi đen văn bản.', 'warning');
-        }
-      } catch (err) {
-        showToast('Không thể sao chép tự động, vui lòng bôi đen văn bản.', 'warning');
-      }
-    }
-
-    // =========================================================================
-    // 5. SCORING ENGINE (100% MATCH TO GOOGLE SHEETS FORMULAS)
-    // =========================================================================
-    function computeScore(m) {
-      const isSyncError = m.sync === 'SYNC_ERROR' || m.gmv === null || m.days === null || m.tx === null;
-      if (isSyncError) {
-        return {
-          gmvChangePct: null,
-          sInactivity: null,
-          sGmvDrop: null,
-          sTxDrop: null,
-          sFriction: null,
-          score: 'DATA_CHECK',
-          priority: 'SYS - Kiểm tra đồng bộ',
-          upsell: 'NO',
-          triggerAI: 'NO'
-        };
-      }
-
-      const gmvChangePct = m.gmv4w > 0 ? (m.gmv - m.gmv4w) / m.gmv4w : 0;
-      const sInactivity = Math.min(35, (m.days / 10) * 35);
-      const sGmvDrop = m.gmv4w > 0
-        ? Math.min(30, (Math.max(0, (m.gmv4w - m.gmv) / m.gmv4w) / 0.7) * 30)
-        : 0;
-      const sTxDrop = m.tx4w > 0
-        ? Math.min(20, (Math.max(0, (m.tx4w - m.tx) / m.tx4w) / 0.7) * 20)
-        : 0;
-      const sFriction = Math.min(15, m.fail * 2 + m.tickets * 5);
-      const score = Math.round((sInactivity + sGmvDrop + sTxDrop + sFriction + Number.EPSILON) * 10) / 10;
-
-      let priority = 'P3 - Ổn định';
-      if (score >= 70) priority = 'P1 - Khẩn cấp';
-      else if (score >= 40) priority = 'P2 - Cảnh báo sớm';
-
-      let upsell = 'NO';
-      if (priority === 'P3 - Ổn định' && gmvChangePct >= 0.2 && m.gmv >= 30000000) {
-        if (m.product_tier === 'QR SmartPay + Loa') upsell = 'UPSELL_SMARTPOS';
-        else if (m.product_tier === 'SmartPOS') upsell = 'UPSELL_SMARTSME';
-      }
-
-      const triggerAI = (priority === 'P1 - Khẩn cấp' || priority === 'P2 - Cảnh báo sớm' || upsell !== 'NO') ? 'YES' : 'NO';
-
-      return {
-        gmvChangePct,
-        sInactivity,
-        sGmvDrop,
-        sTxDrop,
-        sFriction,
-        score,
-        priority,
-        upsell,
-        triggerAI
-      };
-    }
-
-    // =========================================================================
-    // 6. AUDIT GATE ENGINE (6 LIVE SENSORS MATCHING GOOGLE SHEETS)
-    // =========================================================================
-    function evaluateAudit(merchant, scoring, aiObj) {
-      if (!aiObj) return null;
-
-      // KT1: Đúng đối tượng bật AI
-      const kt1 = scoring.triggerAI === 'YES' && merchant.sync === 'OK';
-
-      // KT2: Khớp 100% doanh số VND
-      const kt2 = aiObj.citedGmv === merchant.gmv;
-
-      // KT3: Khớp 100% ngày ngừng GD
-      const kt3 = aiObj.citedDays === merchant.days;
-
-      // KT4: Đúng logic gợi ý sản phẩm
-      let kt4 = false;
-      if (aiObj.actionGroup === 'UPSELL_SMARTPOS') {
-        kt4 = merchant.product_tier === 'QR SmartPay + Loa' && aiObj.action.toLowerCase().includes('smartpos');
-      } else if (aiObj.actionGroup === 'UPSELL_SMARTSME') {
-        kt4 = merchant.product_tier === 'SmartPOS' && aiObj.action.toLowerCase().includes('smartsme');
-      } else {
-        kt4 = aiObj.actionGroup === scoring.priority && aiObj.action.trim().length > 0;
-      }
-
-      // KT5: Tuân thủ ngôn từ & độ dài (50 - 400 ký tự, không từ cấm)
-      const combinedText = (aiObj.script + ' ' + aiObj.insights.join(' ')).toLowerCase();
-      const hasBanned = BANNED_PHRASES.some(phrase => combinedText.includes(phrase));
-      const lenOk = aiObj.script.length >= 50 && aiObj.script.length <= 400;
-      const kt5 = lenOk && !hasBanned;
-
-      // KT6: Đủ 3 dòng Insights
-      const kt6 = Array.isArray(aiObj.insights) && aiObj.insights.length >= 3;
-
-      const passedCount = [kt1, kt2, kt3, kt4, kt5, kt6].filter(Boolean).length;
-      const status = passedCount === 6 ? 'PASS' : 'FAIL';
-
-      const reasons = [];
-      if (!kt1) reasons.push('[Sai đối tượng AI]');
-      if (!kt2) reasons.push('[Lệch doanh số VND]');
-      if (!kt3) reasons.push('[Lệch ngày ngừng GD]');
-      if (!kt4) reasons.push('[Sai logic sản phẩm]');
-      if (!kt5) reasons.push('[Vi phạm ngôn từ/độ dài]');
-      if (!kt6) reasons.push('[Thiếu 3 dòng Insights]');
-
-      const note = status === 'PASS'
-        ? 'Đạt 6/6 tiêu chí — Sẵn sàng đẩy lên Cockpit'
-        : 'Cần sinh lại: ' + reasons.join(' ');
-
-      return { kt1, kt2, kt3, kt4, kt5, kt6, passedCount, status, note };
-    }
-
-    function getEffectiveAiOutput(merchantId) {
-      const base = AI_OUTPUTS[merchantId];
-      if (!base) return null;
-      if (state.auditFaultInjected && merchantId === 'SP-HCM-001') {
-        return {
-          ...base,
-          citedGmv: base.citedGmv + 500000, // Giả lập AI bịa tăng +500k VND (4,5tr -> 5,0tr)
-          script: base.script.replace('4,5 triệu', '5,0 triệu') + ' SmartPay cam kết 100% không bao giờ lỗi lại ạ!'
-        };
-      }
-      return base;
-    }
-
-    function getEnrichedMerchants() {
-      const items = RAW_MERCHANTS.map(m => {
-        const scoring = computeScore(m);
-        const ai = getEffectiveAiOutput(m.id);
-        const audit = ai ? evaluateAudit(m, scoring, ai) : null;
-        return { ...m, scoring, ai, audit };
-      });
-
-      // Sort priority queue: P1 (score desc) -> P2 (score desc) -> Upsell (gmv desc) -> P3 stable -> SYS
-      const rank = item => {
-        if (item.scoring.priority === 'P1 - Khẩn cấp') return 1;
-        if (item.scoring.priority === 'P2 - Cảnh báo sớm') return 2;
-        if (item.scoring.upsell !== 'NO') return 3;
-        if (item.scoring.priority === 'P3 - Ổn định') return 4;
-        return 5;
-      };
-
-      items.sort((a, b) => {
-        const rDiff = rank(a) - rank(b);
-        if (rDiff !== 0) return rDiff;
-        if (typeof a.scoring.score === 'number' && typeof b.scoring.score === 'number') {
-          if (b.scoring.score !== a.scoring.score) return b.scoring.score - a.scoring.score;
-        }
-        return (b.gmv || 0) - (a.gmv || 0);
-      });
-
-      return items;
-    }
-
-    // =========================================================================
-    // 7. BADGE RENDER HELPERS
-    // =========================================================================
-    function getPriorityBadgeHtml(scoring) {
-      if (scoring.priority === 'P1 - Khẩn cấp') {
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">P1 · Khẩn cấp</span>`;
-      }
-      if (scoring.priority === 'P2 - Cảnh báo sớm') {
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">P2 · Cảnh báo</span>`;
-      }
-      if (scoring.upsell === 'UPSELL_SMARTPOS') {
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Upsell SmartPOS</span>`;
-      }
-      if (scoring.upsell === 'UPSELL_SMARTSME') {
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Upsell SmartSME</span>`;
-      }
-      if (scoring.priority === 'SYS - Kiểm tra đồng bộ') {
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">SYNC_ERROR</span>`;
-      }
-      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-50 text-slate-600 border border-slate-200">P3 · Ổn định</span>`;
-    }
-
-    function getScoreColorClass(score) {
-      if (typeof score !== 'number') return 'text-slate-700 bg-slate-100 border-slate-300';
-      if (score >= 70) return 'text-red-700 bg-red-50 border-red-200';
-      if (score >= 40) return 'text-amber-800 bg-amber-50 border-amber-200';
-      return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-    }
-
-    // =========================================================================
-    // 8. NAVIGATION & HEADER BADGE
-    // =========================================================================
-    function switchTab(tabName) {
-      state.activeTab = tabName;
-      ['cockpit', 'sandbox', 'audit'].forEach(t => {
-        const sec = document.getElementById('tab-' + t);
-        const btn = document.getElementById('nav-' + t);
-        if (!sec || !btn) return;
-        if (t === tabName) {
-          sec.classList.remove('hidden');
-          btn.className = 'nav-btn py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 border-[#F15A24] text-slate-900 transition-colors whitespace-nowrap flex items-center gap-1.5';
-        } else {
-          sec.classList.add('hidden');
-          btn.className = 'nav-btn py-2.5 text-xs sm:text-[13px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors whitespace-nowrap flex items-center gap-1.5';
-        }
-      });
-
-      if (tabName === 'sandbox') updateSandbox();
-      if (tabName === 'audit') renderAuditTab();
-      refreshIcons();
-    }
-
-    function updateHeaderAuditBadge() {
-      const items = getEnrichedMerchants();
-      const triggered = items.filter(x => x.scoring.triggerAI === 'YES');
-      const passCount = triggered.filter(x => x.audit && x.audit.status === 'PASS').length;
-      const failCount = triggered.length - passCount;
-      const badge = document.getElementById('header-audit-badge');
-      if (!badge) return;
-
-      if (failCount === 0 && passCount > 0) {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Kiểm duyệt: ${passCount}/${triggered.length} Đạt</span>`;
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-red-50 text-red-700 border border-red-300';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-600"></span><span>Kiểm duyệt: ${failCount} Lỗi (Đã khóa)</span>`;
-      }
-    }
-
-    // =========================================================================
-    // 9. TAB 1: COCKPIT RENDERING
-    // =========================================================================
-    function renderKpiCards() {
-      const all = getEnrichedMerchants();
-      const cTotal = all.length;
-      const cP1 = all.filter(m => m.scoring.priority === 'P1 - Khẩn cấp').length;
-      const cP2 = all.filter(m => m.scoring.priority === 'P2 - Cảnh báo sớm').length;
-      const cUpsell = all.filter(m => m.scoring.upsell !== 'NO').length;
-      const cStable = all.filter(m => m.scoring.priority === 'P3 - Ổn định' && m.scoring.upsell === 'NO').length;
-      const cSys = all.filter(m => m.scoring.priority === 'SYS - Kiểm tra đồng bộ').length;
-
-      const cards = [
-        { key: 'ALL', label: 'Tổng điểm bán', count: cTotal, sub: '100% danh mục', dot: 'bg-slate-800' },
-        { key: 'P1 - Khẩn cấp', label: 'P1 · Khẩn cấp', count: cP1, sub: 'Điểm ≥ 70 · Gọi ngay', dot: 'bg-red-600' },
-        { key: 'P2 - Cảnh báo sớm', label: 'P2 · Cảnh báo sớm', count: cP2, sub: 'Điểm 40–69,9', dot: 'bg-amber-500' },
-        { key: 'UPSELL', label: 'Cơ hội Upsell', count: cUpsell, sub: 'SmartPOS / SmartSME', dot: 'bg-emerald-600' },
-        { key: 'P3_STABLE', label: 'P3 · Ổn định', count: cStable, sub: 'Không gọi AI', dot: 'bg-slate-400' },
-        { key: 'SYS - Kiểm tra đồng bộ', label: 'Lỗi đồng bộ', count: cSys, sub: 'Chuyển IT xử lý', dot: 'bg-slate-600' }
-      ];
-
-      const grid = document.getElementById('kpi-cards-grid');
-      if (!grid) return;
-
-      grid.innerHTML = cards.map(c => {
-        const isActive = state.filters.priority === c.key;
-        return `
-          <button onclick="setPriorityFilter('${c.key}')" class="text-left px-4 py-3 transition-colors relative ${isActive ? 'bg-slate-50' : 'bg-white hover:bg-slate-50/70'}">
-            ${isActive ? '<span class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F15A24]"></span>' : ''}
-            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <span class="w-1.5 h-1.5 rounded-full ${c.dot} shrink-0"></span>
-              <span class="truncate">${c.label}</span>
-            </div>
-            <div class="mt-1 flex items-baseline justify-between gap-2">
-              <span class="text-xl font-bold text-slate-900 tabular-nums">${c.count}</span>
-              <span class="text-[11px] text-slate-400 truncate">${c.sub}</span>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function setPriorityFilter(val) {
-      state.filters.priority = val;
-      const sel = document.getElementById('filter-priority');
-      if (sel) sel.value = val;
-      renderCockpit();
-    }
-
-    function updateFilters() {
-      state.filters.search = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
-      state.filters.priority = document.getElementById('filter-priority')?.value || 'ALL';
-      state.filters.owner = document.getElementById('filter-owner')?.value || 'ALL';
-      state.filters.tier = document.getElementById('filter-tier')?.value || 'ALL';
-      renderCockpit();
-    }
-
-    function resetFilters() {
-      state.filters = { search: '', priority: 'ALL', owner: 'ALL', tier: 'ALL' };
-      const s = document.getElementById('filter-search');
-      const p = document.getElementById('filter-priority');
-      const o = document.getElementById('filter-owner');
-      const t = document.getElementById('filter-tier');
-      if (s) s.value = '';
-      if (p) p.value = 'ALL';
-      if (o) o.value = 'ALL';
-      if (t) t.value = 'ALL';
-      renderCockpit();
-    }
-
-    function getFilteredMerchants() {
-      return getEnrichedMerchants().filter(m => {
-        if (state.filters.search) {
-          const hay = `${m.id} ${m.name} ${m.district} ${m.category} ${m.sales_owner}`.toLowerCase();
-          if (!hay.includes(state.filters.search)) return false;
-        }
-        if (state.filters.priority !== 'ALL') {
-          if (state.filters.priority === 'UPSELL') {
-            if (m.scoring.upsell === 'NO') return false;
-          } else if (state.filters.priority === 'P3_STABLE') {
-            if (!(m.scoring.priority === 'P3 - Ổn định' && m.scoring.upsell === 'NO')) return false;
-          } else {
-            if (m.scoring.priority !== state.filters.priority) return false;
-          }
-        }
-        if (state.filters.owner !== 'ALL' && m.sales_owner !== state.filters.owner) return false;
-        if (state.filters.tier !== 'ALL' && m.product_tier !== state.filters.tier) return false;
-        return true;
-      });
-    }
-
-    function selectMerchant(id) {
-      state.selectedMerchantId = id;
-      state.detailSubTab = 'sales';
-      state.merchantQaKey = 'gmv';
-      renderCockpit();
-    }
-
-    function switchDetailSubTab(subTab) {
-      state.detailSubTab = subTab;
-      renderMerchantDetail();
-      refreshIcons();
-    }
-
-    function selectMerchantQa(qaKey) {
-      state.merchantQaKey = qaKey;
-      renderMerchantDetail();
-      refreshIcons();
-    }
-
-    function saveSalesFeedback(merchantId) {
-      const outcomeEl = document.getElementById('fb-outcome-' + merchantId);
-      const noteEl = document.getElementById('fb-note-' + merchantId);
-      const status = outcomeEl ? outcomeEl.value : 'Đã liên hệ hỗ trợ';
-      const note = noteEl ? noteEl.value.trim() : '';
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-      state.feedbacks[merchantId] = { status, note, timestamp: timeStr };
-      persistFeedbacksToStorage();
-      showToast(`Đã lưu phản hồi cho ${merchantId} (${status}) vào Feedback Loop!`, 'success');
-      renderCockpit();
-    }
-
-    function renderCockpit() {
-      renderKpiCards();
-      const filtered = getFilteredMerchants();
-      const countBadge = document.getElementById('list-count-badge');
-      if (countBadge) countBadge.textContent = `${filtered.length} điểm bán`;
-
-      if (filtered.length > 0 && !filtered.some(m => m.id === state.selectedMerchantId)) {
-        state.selectedMerchantId = filtered[0].id;
-      }
-
-      const listEl = document.getElementById('merchant-list');
-      if (listEl) {
-        if (filtered.length === 0) {
-          listEl.innerHTML = `
-            <div class="p-8 text-center text-slate-400">
-              <p class="text-xs font-medium">Không tìm thấy cửa hàng khớp bộ lọc.</p>
-            </div>
-          `;
-        } else {
-          listEl.innerHTML = filtered.map(m => {
-            const isSelected = m.id === state.selectedMerchantId;
-            const fb = state.feedbacks[m.id];
-            const scoreDisplay = formatScore(m.scoring.score);
-            const scoreCls = getScoreColorClass(m.scoring.score);
-            const pctStr = formatPct(m.scoring.gmvChangePct);
-            const pctCls = m.scoring.gmvChangePct === null
-              ? 'text-slate-500'
-              : m.scoring.gmvChangePct < 0
-              ? 'text-red-600'
-              : 'text-emerald-700';
-
-            const auditMini = m.audit
-              ? (m.audit.status === 'PASS'
-                ? ''
-                : `<span class="text-[10px] font-semibold text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">Chặn xuất bản</span>`)
-              : `<span class="text-[10px] font-medium text-slate-400">Không gọi AI</span>`;
-
-            return `
-              <div onclick="selectMerchant('${m.id}')" class="px-3.5 py-3 cursor-pointer transition-colors ${isSelected ? 'bg-orange-50/50 border-l-2 border-l-[#F15A24]' : 'hover:bg-slate-50 border-l-2 border-l-transparent'}">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-[11px] font-mono text-slate-400">${m.id}</span>
-                      ${getPriorityBadgeHtml(m.scoring)}
-                      ${auditMini}
-                    </div>
-                    <h4 class="text-[13px] font-semibold text-slate-900 mt-1 truncate">${escapeHtml(m.name)}</h4>
-                    <div class="text-[11px] text-slate-500 mt-0.5 truncate">
-                      ${escapeHtml(m.district)} &middot; ${escapeHtml(m.product_tier)} &middot; <span class="text-slate-700">${escapeHtml(m.sales_owner)}</span>
-                    </div>
-                  </div>
-                  <div class="text-right shrink-0 tabular-nums">
-                    <div class="inline-block px-2 py-0.5 rounded border text-xs font-bold ${scoreCls}">
-                      ${scoreDisplay}
-                    </div>
-                    <div class="text-[11px] font-semibold mt-1 ${pctCls}">${pctStr}</div>
-                  </div>
-                </div>
-                ${fb ? `
-                  <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center gap-1.5 text-[11px] text-emerald-700">
-                    <i data-lucide="check" class="w-3 h-3"></i>
-                    <span class="truncate">${fb.timestamp} — ${escapeHtml(fb.status)}</span>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('');
-        }
-      }
-
-      renderMerchantDetail();
-      updateHeaderAuditBadge();
-      refreshIcons();
-    }
-
-    function getMerchantQaAnswer(m, qaKey) {
-      const avgTicket = (m.tx && m.tx > 0) ? Math.round(m.gmv / m.tx) : 0;
-      const pctText = formatPct(m.scoring.gmvChangePct);
-      if (qaKey === 'gmv') {
-        return `Tuần này <strong>${escapeHtml(m.name)}</strong> ghi nhận doanh số <strong>${formatVND(m.gmv)}</strong> với <strong>${m.tx} giao dịch</strong> thành công (giá trị đơn trung bình khoảng <strong>${formatVND(avgTicket)}</strong>).`;
-      }
-      if (qaKey === 'compare') {
-        return `So với mức trung bình 4 tuần trước (<strong>${formatVND(m.gmv4w)}</strong> / ${m.tx4w} đơn), doanh số tuần này biến động <strong>${pctText}</strong>. Thời gian kể từ giao dịch gần nhất: <strong>${m.days} ngày</strong>.`;
-      }
-      if (qaKey === 'health') {
-        return `Trong 7 ngày qua hệ thống ghi nhận <strong>${m.fail} giao dịch lỗi</strong> và <strong>${m.tickets} yêu cầu hỗ trợ</strong> trong 14 ngày gần nhất trên gói <strong>${escapeHtml(m.product_tier)}</strong>.`;
-      }
-      return m.ai
-        ? `<strong>Gợi ý hành động từ SHOP SmartPay:</strong> ${escapeHtml(m.ai.insights[2] || m.ai.action)}`
-        : 'Cửa hàng đang vận hành ổn định, duy trì thanh toán tập trung qua SmartPay để tự động tổng hợp báo cáo cuối ngày.';
-    }
-
-    function renderMerchantDetail() {
-      const container = document.getElementById('merchant-detail');
-      if (!container) return;
-
-      const all = getEnrichedMerchants();
-      const m = all.find(x => x.id === state.selectedMerchantId) || all[0];
-      if (!m) return;
-
-      const sc = m.scoring;
-      const isSyncError = sc.priority === 'SYS - Kiểm tra đồng bộ';
-      const scoreCls = getScoreColorClass(sc.score);
-      const fb = state.feedbacks[m.id];
-
-      const barHtml = (label, val, max, barColor) => {
-        const safeVal = typeof val === 'number' ? val : 0;
-        const pct = Math.min(100, Math.round((safeVal / max) * 100));
-        return `
-          <div>
-            <div class="flex justify-between text-[11px] mb-1 tabular-nums">
-              <span class="text-slate-600">${label}</span>
-              <span class="font-semibold text-slate-800">${typeof val === 'number' ? formatScore(val) : '—'} / ${max}</span>
-            </div>
-            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-              <div class="h-full rounded-full ${barColor}" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      };
-
-      let bodySection = '';
-
-      if (isSyncError) {
-        bodySection = `
-          <div class="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-900">Tạm giữ dữ liệu (SYNC_ERROR) — Không đẩy vào hàng đợi Sales</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">Trigger_AI = NO</span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Trường ngày ngừng giao dịch, doanh số và số đơn đang để trống do gián đoạn đồng bộ (khác với giá trị <code class="bg-white px-1 border border-slate-200 rounded">0</code> thực tế tại SP-HCM-002). Hệ thống tự tách sang nhóm kiểm tra kỹ thuật để tránh gọi nhầm khách hàng và không phát sinh chi phí xử lý AI.
-            </p>
-          </div>
-        `;
-      } else if (sc.triggerAI === 'NO') {
-        const isSpaAntiDup = m.id === 'SP-HCM-018';
-        bodySection = `
-          <div class="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-900">
-                ${isSpaAntiDup ? 'Đã sử dụng gói cao nhất — Tắt gợi ý bán chéo trùng lặp' : 'Điểm bán ổn định — Không kích hoạt xử lý AI'}
-              </span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">Trigger_AI = NO</span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              ${isSpaAntiDup
-                ? 'Spa Thư Giãn Sen Việt đạt <strong>65.000.000 đ</strong> (+30,0%, vượt ngưỡng 30 triệu &amp; +20%), nhưng đã đăng ký đầy đủ <strong>SmartPOS + SmartSME</strong>. Quy tắc lọc tự gán <code>Upsell_Flag = NO</code> để tránh Sales tư vấn lại dịch vụ khách đang dùng.'
-                : 'Mức rủi ro thấp (<strong>' + formatScore(sc.score) + '/100</strong>) và chưa chạm ngưỡng đề xuất nâng cấp (+20% &amp; ≥ 30 triệu VND). Bỏ qua bước gọi LLM giúp giảm 40% chi phí vận hành.'}
-            </p>
-          </div>
-        `;
-      } else {
-        // Trigger_AI === 'YES': Render Sales AI & Merchant View sub-tabs
-        const ai = m.ai;
-        const audit = m.audit;
-        const isAuditBlocked = audit.status !== 'PASS';
-        const sensors = [
-          { code: 'KT1', label: 'Đối tượng', ok: audit.kt1 },
-          { code: 'KT2', label: 'Khớp VND', ok: audit.kt2 },
-          { code: 'KT3', label: 'Khớp ngày', ok: audit.kt3 },
-          { code: 'KT4', label: 'Logic SP', ok: audit.kt4 },
-          { code: 'KT5', label: 'Chính sách', ok: audit.kt5 },
-          { code: 'KT6', label: '3 Insights', ok: audit.kt6 }
-        ];
-
-        const salesTabHtml = `
-          <div class="space-y-4">
-            <!-- Structured Diagnosis & Recommended Action -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nhận định nguyên nhân</div>
-                <p class="text-xs text-slate-800 mt-1.5 leading-relaxed">${escapeHtml(ai.rootCause)}</p>
-              </div>
-              <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Đề xuất xử lý tiếp theo</div>
-                <p class="text-xs font-semibold text-slate-900 mt-1.5 leading-relaxed">${escapeHtml(ai.action)}</p>
-              </div>
-            </div>
-
-            <!-- Sales Script with 1-Click Copy -->
-            <div class="rounded-md border ${isAuditBlocked ? 'border-red-300 bg-red-50/30' : 'border-slate-200 bg-white'}">
-              <div class="px-3.5 py-2.5 border-b ${isAuditBlocked ? 'border-red-200 bg-red-50/60' : 'border-slate-100 bg-slate-50/70'} flex items-center justify-between gap-2">
-                <div class="text-xs font-semibold text-slate-800">
-                  Mẫu tin nhắn / kịch bản gọi điện
-                  <span class="text-[11px] font-normal text-slate-400 ml-1 tabular-nums">(${ai.script.length} ký tự)</span>
-                </div>
-                ${isAuditBlocked ? `
-                  <button disabled title="Đã khóa xuất bản do không đạt 6/6 tiêu chí Audit_Gate" class="px-2.5 py-1 rounded text-xs font-semibold bg-red-100 text-red-700 border border-red-200 cursor-not-allowed flex items-center gap-1">
-                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                    <span>Đã khóa (Lỗi kiểm duyệt)</span>
-                  </button>
-                ` : `
-                  <button onclick="copyMerchantScript('${m.id}')" class="px-3 py-1 rounded text-xs font-semibold bg-[#F15A24] hover:bg-[#D94B18] text-white transition flex items-center gap-1.5">
-                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    <span>Sao chép mẫu</span>
-                  </button>
-                `}
-              </div>
-              <div class="p-3.5 text-xs sm:text-[13px] leading-relaxed ${isAuditBlocked ? 'text-red-900' : 'text-slate-700'}">
-                ${escapeHtml(ai.script)}
-              </div>
-            </div>
-
-            <!-- Compact Audit Verification Strip -->
-            <div class="p-3 rounded-md border ${audit.status === 'PASS' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-300'} space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 text-xs font-semibold ${audit.status === 'PASS' ? 'text-slate-800' : 'text-red-800'}">
-                  <span class="w-2 h-2 rounded-full ${audit.status === 'PASS' ? 'bg-emerald-600' : 'bg-red-600'}"></span>
-                  <span>Đối soát tự động (Audit_Gate): ${audit.passedCount}/6 tiêu chí</span>
-                </div>
-                <span class="text-[11px] ${audit.status === 'PASS' ? 'text-slate-500' : 'text-red-700 font-semibold'}">${escapeHtml(audit.note)}</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-600 tabular-nums">
-                <span>
-                  Doanh số trích dẫn:
-                  <strong class="${audit.kt2 ? 'text-slate-900' : 'text-red-700 underline'}">${formatVND(ai.citedGmv)}</strong>
-                  <span class="text-slate-400">(Gốc: ${formatVND(m.gmv)})</span>
-                </span>
-                <span>
-                  Ngày ngừng GD trích dẫn:
-                  <strong class="${audit.kt3 ? 'text-slate-900' : 'text-red-700 underline'}">${ai.citedDays} ngày</strong>
-                  <span class="text-slate-400">(Gốc: ${m.days} ngày)</span>
-                </span>
-              </div>
-              <div class="flex flex-wrap gap-1.5 pt-0.5">
-                ${sensors.map(s => `
-                  <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${s.ok ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">
-                    ${s.code} ${s.label}: ${s.ok ? 'Đạt' : 'Lỗi'}
-                  </span>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- Sales Feedback Loop -->
-            <div class="pt-3 border-t border-slate-200 space-y-2">
-              <div class="text-xs font-semibold text-slate-700">Cập nhật kết quả chăm sóc</div>
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <select id="fb-outcome-${m.id}" class="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md font-medium text-slate-700">
-                  <option value="Đã cử kỹ thuật kiểm tra thiết bị" ${fb?.status === 'Đã cử kỹ thuật kiểm tra thiết bị' ? 'selected' : ''}>Đã cử kỹ thuật kiểm tra thiết bị</option>
-                  <option value="Quán nghỉ tạm thời (Báo động giả)" ${fb?.status === 'Quán nghỉ tạm thời (Báo động giả)' ? 'selected' : ''}>Quán nghỉ tạm thời (Báo động giả)</option>
-                  <option value="Đang dùng đối thủ — Đã tư vấn giữ chân" ${fb?.status === 'Đang dùng đối thủ — Đã tư vấn giữ chân' ? 'selected' : ''}>Đang dùng đối thủ — Đã tư vấn giữ chân</option>
-                  <option value="Chủ quán quan tâm SmartPOS / SmartSME" ${fb?.status === 'Chủ quán quan tâm SmartPOS / SmartSME' ? 'selected' : ''}>Chủ quán quan tâm SmartPOS / SmartSME</option>
-                </select>
-                <input id="fb-note-${m.id}" type="text" value="${escapeHtml(fb?.note || '')}" placeholder="Ghi chú sau cuộc gọi..." class="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md" />
-                <button onclick="saveSalesFeedback('${m.id}')" class="sm:col-span-2 px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
-                  Lưu
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-
-        const qaButtons = [
-          { key: 'gmv', label: 'Doanh số tuần này?' },
-          { key: 'compare', label: 'So với TB 4 tuần?' },
-          { key: 'health', label: 'Tình trạng thiết bị?' },
-          { key: 'advice', label: 'Gợi ý cho quán?' }
-        ];
-
-        const merchantTabHtml = `
-          <div class="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
-              <div>
-                <div class="text-[11px] font-semibold text-[#F15A24] uppercase tracking-wider">Xem trước trên SHOP SmartPay</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">${escapeHtml(m.name)}</div>
-              </div>
-              ${isAuditBlocked ? `
-                <button disabled title="Đã khóa gửi chủ quán do đầu ra AI đang FAIL Audit_Gate" class="px-2.5 py-1 rounded bg-red-100 text-red-700 border border-red-200 text-xs font-semibold flex items-center gap-1 cursor-not-allowed">
-                  <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                  <span>Đã khóa (Lỗi kiểm duyệt)</span>
-                </button>
-              ` : `
-                <button onclick="copyMerchantInsights('${m.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span>Sao chép bản tin</span>
-                </button>
-              `}
-            </div>
-
-            <!-- 3 Bullet Insights -->
-            <div class="rounded-md p-3.5 bg-white border ${isAuditBlocked ? 'border-red-300' : 'border-slate-200'} space-y-2">
-              <div class="text-[11px] font-semibold ${isAuditBlocked ? 'text-red-700' : 'text-slate-500'} uppercase tracking-wider">
-                ${isAuditBlocked ? 'Bản tin đang bị chặn (Không đạt kiểm duyệt)' : 'Tóm tắt kinh doanh tuần này'}
-              </div>
-              <ul class="space-y-1.5 text-xs sm:text-[13px] text-slate-800">
-                ${ai.insights.map(line => `<li class="flex items-start gap-2"><span class="text-[#F15A24] font-bold">&bull;</span><span>${escapeHtml(line)}</span></li>`).join('')}
-              </ul>
-            </div>
-
-            <!-- Structured Quick Q&A -->
-            <div class="space-y-2.5">
-              <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Hỏi nhanh số liệu (Trích xuất trực tiếp từ bảng dữ liệu)</div>
-              <div class="flex flex-wrap gap-1.5">
-                ${qaButtons.map(b => `
-                  <button onclick="selectMerchantQa('${b.key}')" class="px-2.5 py-1 rounded-md text-xs font-medium border transition ${state.merchantQaKey === b.key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
-                    ${b.label}
-                  </button>
-                `).join('')}
-              </div>
-              <div class="p-3.5 rounded-md bg-white border border-slate-200 text-xs sm:text-[13px] text-slate-800 leading-relaxed">
-                <p>${getMerchantQaAnswer(m, state.merchantQaKey)}</p>
-              </div>
-            </div>
-          </div>
-        `;
-
-        bodySection = `
-          <div>
-            <!-- Sub-tab Switcher -->
-            <div class="flex items-center gap-5 border-b border-slate-200 mb-4">
-              <button onclick="switchDetailSubTab('sales')" class="pb-2 text-xs font-semibold border-b-2 transition ${state.detailSubTab === 'sales' ? 'border-[#F15A24] text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">
-                Gợi ý cho Sales
-              </button>
-              <button onclick="switchDetailSubTab('merchant')" class="pb-2 text-xs font-semibold border-b-2 transition ${state.detailSubTab === 'merchant' ? 'border-[#F15A24] text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">
-                Bản tin Chủ quán (SHOP SmartPay)
-              </button>
-            </div>
-            ${state.detailSubTab === 'sales' ? salesTabHtml : merchantTabHtml}
-          </div>
-        `;
-      }
-
-      container.innerHTML = `
-        <!-- Header Info -->
-        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono text-xs font-semibold text-slate-500">${m.id}</span>
-              ${getPriorityBadgeHtml(sc)}
-              <span class="text-xs text-slate-500">&middot; ${escapeHtml(m.product_tier)}</span>
-            </div>
-            <h2 class="text-lg font-bold text-slate-900 mt-1">${escapeHtml(m.name)}</h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              ${escapeHtml(m.category)} &middot; ${escapeHtml(m.district)} &middot; Phụ trách: <span class="font-medium text-slate-700">${escapeHtml(m.sales_owner)}</span>
-            </p>
-          </div>
-          <div class="text-right tabular-nums">
-            <div class="text-[11px] font-medium text-slate-500">Điểm rủi ro rời bỏ</div>
-            <div class="mt-0.5 inline-flex items-baseline gap-1 px-2.5 py-1 rounded-md border font-bold text-lg ${scoreCls}">
-              <span>${formatScore(sc.score)}</span>
-              ${typeof sc.score === 'number' ? '<span class="text-xs font-normal opacity-75">/100</span>' : ''}
-            </div>
-          </div>
-        </div>
-
-        <!-- 4 Key Raw Metrics -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 border border-slate-200 rounded-md divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white tabular-nums">
-          <div class="p-3">
-            <div class="text-[11px] text-slate-500">Doanh số tuần này</div>
-            <div class="text-sm font-bold text-slate-900 mt-0.5">${formatShortVND(m.gmv)}</div>
-            <div class="text-[11px] font-medium ${sc.gmvChangePct === null ? 'text-slate-500' : (sc.gmvChangePct < 0 ? 'text-red-600' : 'text-emerald-700')}">
-              ${formatPct(sc.gmvChangePct)} <span class="text-slate-400 font-normal">vs ${formatShortVND(m.gmv4w)}</span>
-            </div>
-          </div>
-          <div class="p-3">
-            <div class="text-[11px] text-slate-500">Số đơn tuần này</div>
-            <div class="text-sm font-bold text-slate-900 mt-0.5">${m.tx === null ? '—' : m.tx + ' đơn'}</div>
-            <div class="text-[11px] text-slate-400">TB 4 tuần: ${m.tx4w}</div>
-          </div>
-          <div class="p-3">
-            <div class="text-[11px] text-slate-500">Ngừng giao dịch</div>
-            <div class="text-sm font-bold ${m.days >= 5 ? 'text-red-600' : 'text-slate-900'} mt-0.5">${m.days === null ? 'Trống' : m.days + ' ngày'}</div>
-            <div class="text-[11px] text-slate-400">Đồng bộ: ${m.sync}</div>
-          </div>
-          <div class="p-3">
-            <div class="text-[11px] text-slate-500">Sự cố kỹ thuật</div>
-            <div class="text-sm font-bold ${m.fail >= 3 ? 'text-red-600' : 'text-slate-900'} mt-0.5">${m.fail} GD lỗi</div>
-            <div class="text-[11px] text-slate-400">${m.tickets} ticket (14 ngày)</div>
-          </div>
-        </div>
-
-        <!-- 4 Component Score Bars -->
-        <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-700">Cấu thành điểm rủi ro</span>
-            <span class="text-[11px] font-mono text-slate-400">35 + 30 + 20 + 15 = 100</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-            ${barHtml('Ngừng giao dịch (S_Inactivity)', sc.sInactivity, 35, 'bg-[#F15A24]')}
-            ${barHtml('Giảm doanh số (S_GMV_Drop)', sc.sGmvDrop, 30, 'bg-red-500')}
-            ${barHtml('Giảm số lượng đơn (S_Tx_Drop)', sc.sTxDrop, 20, 'bg-amber-500')}
-            ${barHtml('Sự cố & Tickets (S_Friction)', sc.sFriction, 15, 'bg-slate-600')}
-          </div>
-        </div>
-
-        <!-- Dynamic AI / Status Body -->
-        ${bodySection}
-      `;
-    }
-
-    function copyMerchantScript(merchantId) {
-      const item = getEnrichedMerchants().find(x => x.id === merchantId);
-      if (!item || !item.ai) return;
-      if (item.audit && item.audit.status !== 'PASS') {
-        showToast('Đã khóa sao chép vì đầu ra AI đang FAIL Audit Gate!', 'error');
-        return;
-      }
-      copyTextSafe(item.ai.script, 'kịch bản Sales');
-    }
-
-    function copyMerchantInsights(merchantId) {
-      const item = getEnrichedMerchants().find(x => x.id === merchantId);
-      if (!item || !item.ai) return;
-      if (item.audit && item.audit.status !== 'PASS') {
-        showToast('Đã khóa sao chép vì đầu ra AI đang FAIL Audit Gate!', 'error');
-        return;
-      }
-      const text = item.ai.insights.map(line => '• ' + line).join('\n');
-      copyTextSafe(text, '3 dòng Merchant Insights');
-    }
-
-    // =========================================================================
-    // 10. TAB 2: LIVE SANDBOX SIMULATOR
-    // =========================================================================
-    function loadSandboxPreset(merchantId) {
-      const m = RAW_MERCHANTS.find(x => x.id === merchantId) || RAW_MERCHANTS[0];
-      document.getElementById('sb-tier').value = m.product_tier;
-      document.getElementById('sb-sync').value = m.sync;
-      document.getElementById('sb-days').value = m.days !== null ? m.days : 0;
-      document.getElementById('sb-gmv').value = m.gmv !== null ? m.gmv : 0;
-      document.getElementById('sb-gmv4w').value = m.gmv4w;
-      document.getElementById('sb-tx').value = m.tx !== null ? m.tx : 0;
-      document.getElementById('sb-tx4w').value = m.tx4w;
-      document.getElementById('sb-fail').value = m.fail;
-      document.getElementById('sb-tickets').value = m.tickets;
-      state.sandboxAuditMode = 'clean';
-      updateSandbox();
-    }
-
-    function setSandboxAuditMode(mode) {
-      state.sandboxAuditMode = mode;
-      updateSandbox();
-    }
-
-    function updateSandbox() {
-      const tier = document.getElementById('sb-tier').value;
-      const sync = document.getElementById('sb-sync').value;
-      const days = Number(document.getElementById('sb-days').value);
-      const gmv = Number(document.getElementById('sb-gmv').value);
-      const gmv4w = Number(document.getElementById('sb-gmv4w').value);
-      const tx = Number(document.getElementById('sb-tx').value);
-      const tx4w = Number(document.getElementById('sb-tx4w').value);
-      const fail = Number(document.getElementById('sb-fail').value);
-      const tickets = Number(document.getElementById('sb-tickets').value);
-
-      // Disable and dim sliders for fields that are blank during SYNC_ERROR
-      const isSyncErr = sync === 'SYNC_ERROR';
-      ['sb-days', 'sb-gmv', 'sb-tx'].forEach(elId => {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        el.disabled = isSyncErr;
-        el.classList.toggle('opacity-40', isSyncErr);
-        el.classList.toggle('cursor-not-allowed', isSyncErr);
-      });
-
-      // Update slider value labels
-      document.getElementById('sb-days-val').textContent = isSyncErr ? 'Trống (SYNC_ERROR)' : `${days} ngày`;
-      document.getElementById('sb-gmv-val').textContent = isSyncErr ? 'Trống (SYNC_ERROR)' : formatShortVND(gmv);
-      document.getElementById('sb-gmv4w-val').textContent = formatShortVND(gmv4w);
-      document.getElementById('sb-tx-val').textContent = isSyncErr ? 'Trống' : `${tx} đơn`;
-      document.getElementById('sb-tx4w-val').textContent = `${tx4w} đơn`;
-      document.getElementById('sb-fail-val').textContent = `${fail}`;
-      document.getElementById('sb-tickets-val').textContent = `${tickets}`;
-
-      const simMerchant = {
-        id: 'SIM-LIVE',
-        name: 'Cửa hàng Giả lập Sandbox',
-        product_tier: tier,
-        sync,
-        days: sync === 'SYNC_ERROR' ? null : days,
-        gmv: sync === 'SYNC_ERROR' ? null : gmv,
-        gmv4w,
-        tx: sync === 'SYNC_ERROR' ? null : tx,
-        tx4w,
-        fail,
-        tickets
-      };
-
-      const sc = computeScore(simMerchant);
-      const out = document.getElementById('sandbox-output');
-      if (!out) return;
-
-      // Build dynamic AI output when Trigger_AI === 'YES'
-      let actionGroup = sc.upsell !== 'NO' ? sc.upsell : sc.priority;
-      let actionText = 'Theo dõi định kỳ, không cần gọi AI.';
-      let simScript = '';
-
-      if (sc.priority === 'P1 - Khẩn cấp') {
-        if (fail >= 3) {
-          actionText = 'Cử kỹ thuật kiểm tra/đổi thiết bị trong ngày + bật QR SmartPay dự phòng';
-          simScript = `Chào anh/chị chủ quán, em bên SmartPay ạ. Hệ thống ghi nhận tuần này quán đạt ${formatShortVND(gmv)} (${formatPct(sc.gmvChangePct)} so với TB 4 tuần) với ${fail} giao dịch lỗi${days > 0 ? ` và ${days} ngày chưa phát sinh đơn mới` : ''}. Em đã báo kỹ thuật qua kiểm tra thiết bị trong hôm nay và gửi sẵn mã QR dự phòng để quán không gián đoạn khách nhé!`;
-        } else {
-          actionText = 'Gọi xác minh tình trạng quán ngay hôm nay + khảo sát rào cản giữ chân';
-          simScript = `Chào anh/chị chủ quán, em bên SmartPay ạ. Em thấy thiết bị quán mình ${days > 0 ? `đã ${days} ngày chưa có giao dịch mới` : 'đang giảm mạnh giao dịch'} (tuần này đạt ${formatShortVND(gmv)}, biến động ${formatPct(sc.gmvChangePct)} so với TB 4 tuần). Không biết quán đang tạm nghỉ hay có bất tiện gì không để em ghé hỗ trợ ngay ạ?`;
-        }
-      } else if (sc.priority === 'P2 - Cảnh báo sớm') {
-        actionText = 'Gửi bản tin doanh số tuần + hỏi thăm sớm về thiết bị và thao tác thu ngân';
-        simScript = `Chào anh/chị chủ quán, em bên SmartPay gửi nhanh tổng kết tuần này quán đạt ${formatShortVND(gmv)} (${formatPct(sc.gmvChangePct)} so với TB 4 tuần)${fail > 0 ? `, ghi nhận ${fail} giao dịch lỗi nhẹ` : ''}${days > 0 ? ` và ${days} ngày chưa có đơn mới` : ''}. Nếu thiết bị hay bảng QR cần hỗ trợ kiểm tra sớm cứ nhắn em nhé!`;
-      } else if (sc.upsell === 'UPSELL_SMARTPOS') {
-        actionText = 'Tư vấn nâng cấp máy SmartPOS chấp nhận thẻ nội địa, quốc tế và QR đa năng';
-        simScript = `Chào anh/chị chủ quán, em bên SmartPay chúc mừng quán tuần này đạt ${formatShortVND(gmv)} (tăng ${formatPct(sc.gmvChangePct)} với ${tx} đơn thành công)! Để đón thêm khách thanh toán thẻ nội địa và quốc tế tại quầy, em xin phép giới thiệu giải pháp nâng cấp máy SmartPOS cho quán mình tham khảo nhé!`;
-      } else if (sc.upsell === 'UPSELL_SMARTSME') {
-        actionText = 'Chúc mừng tăng trưởng + giới thiệu giải pháp tài chính doanh nghiệp SmartSME';
-        simScript = `Chào anh/chị chủ quán, em bên SmartPay chúc mừng quán tuần này đạt ${formatShortVND(gmv)} (tăng ${formatPct(sc.gmvChangePct)} với ${tx} đơn)! Với lịch sử dòng tiền POS tăng trưởng đều, nếu quán cần bổ sung vốn lưu động nhập hàng, em xin gửi thông tin gói tài chính SmartSME để anh/chị tham khảo nhé.`;
-      }
-
-      let citedGmv = gmv;
-      if (state.sandboxAuditMode === 'gmv_hallucination') {
-        citedGmv = gmv + 500000;
-        simScript = `Chào anh/chị chủ quán, hệ thống AI tự viết nhầm doanh số tuần này là ${formatShortVND(citedGmv)} (lệch +500k VND so với bảng gốc ${formatShortVND(gmv)}). Quán cần hỗ trợ kiểm tra thiết bị cứ nhắn em ngay nhé!`;
-      } else if (state.sandboxAuditMode === 'banned_phrase') {
-        simScript = `Chào anh/chị chủ quán, tuần này quán đạt ${formatShortVND(gmv)}. SmartPay cam kết 100% duyệt gói ưu đãi và miễn phí trọn đời cho quán mình nhé!`;
-      }
-
-      const simAiObj = sc.triggerAI === 'YES' ? {
-        actionGroup,
-        citedGmv,
-        citedDays: days,
-        action: actionText,
-        script: simScript,
-        insights: [
-          `Doanh số tuần này: ${formatShortVND(gmv)} (${formatPct(sc.gmvChangePct)} so với TB ${formatShortVND(gmv4w)}).`,
-          `Số lượt giao dịch: ${tx} đơn (TB 4 tuần: ${tx4w} đơn), ghi nhận ${fail} GD lỗi.`,
-          `Gợi ý: ${actionText}.`
-        ]
-      } : null;
-
-      const simAudit = simAiObj ? evaluateAudit(simMerchant, sc, simAiObj) : null;
-
-      out.innerHTML = `
-        <!-- Live Score Card -->
-        <div class="bg-white rounded-lg border border-slate-200 p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div>
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Kết quả chấm điểm (Scoring_Engine)</div>
-              <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                ${getPriorityBadgeHtml(sc)}
-                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold ${sc.triggerAI === 'YES' ? 'bg-orange-50 text-[#F15A24] border border-orange-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
-                  Trigger_AI = ${sc.triggerAI}
-                </span>
-                <span class="text-xs text-slate-600 tabular-nums">
-                  Biến động GMV: <strong>${formatPct(sc.gmvChangePct)}</strong>
-                </span>
-              </div>
-            </div>
-            <div class="px-3 py-1.5 rounded-md border text-xl font-bold tabular-nums ${getScoreColorClass(sc.score)}">
-              ${formatScore(sc.score)}${typeof sc.score === 'number' ? '<span class="text-xs font-normal opacity-75">/100</span>' : ''}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-            <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200">
-              <div class="text-[11px] text-slate-500">S_Inactivity</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${typeof sc.sInactivity === 'number' ? formatScore(sc.sInactivity) : '—'} / 35</div>
-            </div>
-            <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200">
-              <div class="text-[11px] text-slate-500">S_GMV_Drop</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${typeof sc.sGmvDrop === 'number' ? formatScore(sc.sGmvDrop) : '—'} / 30</div>
-            </div>
-            <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200">
-              <div class="text-[11px] text-slate-500">S_Tx_Drop</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${typeof sc.sTxDrop === 'number' ? formatScore(sc.sTxDrop) : '—'} / 20</div>
-            </div>
-            <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200">
-              <div class="text-[11px] text-slate-500">S_Friction</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${typeof sc.sFriction === 'number' ? formatScore(sc.sFriction) : '—'} / 15</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Audit Gate Live Test -->
-        <div class="bg-white rounded-lg border border-slate-200 p-5 space-y-3.5">
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Kiểm thử cổng đối soát (Audit_Gate)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Chọn kịch bản đầu ra để kiểm tra cơ chế phát hiện lệch số liệu hoặc từ ngữ vi phạm chính sách.</p>
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <button onclick="setSandboxAuditMode('clean')" class="px-3 py-1.5 rounded-md text-xs font-semibold border transition ${state.sandboxAuditMode === 'clean' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
-              1. Dữ liệu chuẩn (Đạt 6/6)
-            </button>
-            <button onclick="setSandboxAuditMode('gmv_hallucination')" class="px-3 py-1.5 rounded-md text-xs font-semibold border transition ${state.sandboxAuditMode === 'gmv_hallucination' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-700 border-red-200 hover:bg-red-50'}">
-              2. Giả lập lệch +500k VND
-            </button>
-            <button onclick="setSandboxAuditMode('banned_phrase')" class="px-3 py-1.5 rounded-md text-xs font-semibold border transition ${state.sandboxAuditMode === 'banned_phrase' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'}">
-              3. Giả lập từ cấm "cam kết 100%"
-            </button>
-          </div>
-
-          ${sc.triggerAI === 'NO' ? `
-            <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200 text-xs text-slate-600">
-              <strong>Trigger_AI = NO:</strong> ${sync === 'SYNC_ERROR'
-                ? 'Dữ liệu đang báo SYNC_ERROR — hệ thống không gọi LLM và chuyển sang IT xử lý.'
-                : 'Điểm bán đang ổn định hoặc đã dùng đủ gói cao nhất (SmartPOS + SmartSME). Hãy kéo tăng số ngày ngừng GD hoặc giảm doanh số để kích hoạt nhánh AI.'}
-            </div>
-          ` : `
-            <div class="p-4 rounded-md border ${simAudit.status === 'PASS' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-300'} space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold ${simAudit.status === 'PASS' ? 'text-emerald-700' : 'text-red-700'}">
-                  Trạng thái: ${simAudit.status === 'PASS' ? 'READY_FOR_COCKPIT (Đạt 6/6)' : 'BLOCKED_REVIEW_REQUIRED (Đã chặn)'}
-                </span>
-                <span class="text-xs ${simAudit.status === 'PASS' ? 'text-slate-600' : 'text-red-700 font-semibold'}">${escapeHtml(simAudit.note)}</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] px-3 py-1.5 rounded bg-white border ${simAudit.status === 'PASS' ? 'border-slate-200 text-slate-600' : 'border-red-200 text-slate-700'} tabular-nums">
-                <span>
-                  Doanh số trích dẫn:
-                  <strong class="${simAudit.kt2 ? 'text-slate-900' : 'text-red-700 underline'}">${formatVND(simAiObj.citedGmv)}</strong>
-                  <span class="text-slate-400">(Gốc: ${formatVND(simMerchant.gmv)})</span>
-                </span>
-                <span>
-                  Ngày ngừng GD trích dẫn:
-                  <strong class="${simAudit.kt3 ? 'text-slate-900' : 'text-red-700 underline'}">${simAiObj.citedDays} ngày</strong>
-                  <span class="text-slate-400">(Gốc: ${simMerchant.days} ngày)</span>
-                </span>
-              </div>
-              <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
-                <span class="px-2 py-0.5 rounded border ${simAudit.kt1 ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">KT1: ${simAudit.kt1 ? 'Đạt' : 'Lỗi'}</span>
-                <span class="px-2 py-0.5 rounded border ${simAudit.kt2 ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">KT2: ${simAudit.kt2 ? 'Đạt' : 'Lỗi'}</span>
-                <span class="px-2 py-0.5 rounded border ${simAudit.kt3 ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">KT3: ${simAudit.kt3 ? 'Đạt' : 'Lỗi'}</span>
-                <span class="px-2 py-0.5 rounded border ${simAudit.kt4 ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">KT4: ${simAudit.kt4 ? 'Đạt' : 'Lỗi'}</span>
-                <span class="px-2 py-0.5 rounded border ${simAudit.kt5 ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">KT5: ${simAudit.kt5 ? 'Đạt' : 'Lỗi'}</span>
-                <span class="px-2 py-0.5 rounded border ${simAudit.kt6 ? 'bg-white text-slate-700 border-slate-200' : 'bg-red-600 text-white border-red-700'}">KT6: ${simAudit.kt6 ? 'Đạt' : 'Lỗi'}</span>
-              </div>
-              <div class="bg-white p-3 rounded border border-slate-200 text-xs text-slate-800 leading-relaxed">
-                <div class="text-[11px] font-semibold text-slate-400 mb-1">Kịch bản đầu ra được kiểm duyệt:</div>
-                ${escapeHtml(simAiObj.script)}
-              </div>
-            </div>
-          `}
-        </div>
-      `;
-
-      refreshIcons();
-    }
-
-    // =========================================================================
-    // 11. TAB 3: AUDIT GATE MATRIX & COST CONTROL
-    // =========================================================================
-    function toggleAuditTableFault() {
-      state.auditFaultInjected = !state.auditFaultInjected;
-      const btn = document.getElementById('btn-toggle-audit-fault');
-      if (btn) {
-        if (state.auditFaultInjected) {
-          btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-slate-900 text-white hover:bg-slate-800';
-          btn.innerHTML = `<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Khôi phục SP-HCM-001 (12/12 Đạt)</span>`;
-          showToast('Đã giả lập lệch +500k VND & từ cấm ở SP-HCM-001 — Hệ thống đã khóa xuất bản.', 'error');
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-red-700 border border-red-300 hover:bg-red-50';
-          btn.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Giả lập lỗi ở SP-HCM-001</span>`;
-          showToast('Đã khôi phục SP-HCM-001 — Hệ thống đạt 12/12 kiểm duyệt.', 'success');
-        }
-      }
-      renderAuditTab();
-      renderCockpit();
-    }
-
-    function renderAuditTab() {
-      const items = getEnrichedMerchants();
-      const total = items.length;
-      const triggered = items.filter(x => x.scoring.triggerAI === 'YES');
-      const skipped = total - triggered.length;
-      const passRows = triggered.filter(x => x.audit && x.audit.status === 'PASS').length;
-      const failRows = triggered.length - passRows;
-      const isReady = failRows === 0 && passRows === triggered.length;
-
-      const summaryEl = document.getElementById('audit-summary-cards');
-      if (summaryEl) {
-        summaryEl.innerHTML = `
-          <div class="p-4 tabular-nums">
-            <div class="text-[11px] font-medium text-slate-500">Kích hoạt AI (Trigger_AI = YES)</div>
-            <div class="text-xl font-bold text-slate-900 mt-1">${triggered.length} / ${total} <span class="text-xs font-semibold text-slate-500">(60,0%)</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Nhóm P1, P2 và cơ hội Upsell</div>
-          </div>
-          <div class="p-4 tabular-nums">
-            <div class="text-[11px] font-medium text-slate-500">Bỏ qua không gọi AI</div>
-            <div class="text-xl font-bold text-emerald-700 mt-1">${skipped} / ${total} <span class="text-xs font-semibold text-emerald-600">(40,0%)</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5">6 điểm ổn định + 2 lỗi đồng bộ</div>
-          </div>
-          <div class="p-4 tabular-nums">
-            <div class="text-[11px] font-medium text-slate-500">Đạt kiểm duyệt 6/6 tiêu chí</div>
-            <div class="text-xl font-bold ${failRows === 0 ? 'text-slate-900' : 'text-red-700'} mt-1">${passRows} / ${triggered.length} <span class="text-xs font-semibold ${failRows === 0 ? 'text-emerald-700' : 'text-red-600'}">(${failRows} lỗi)</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Yêu cầu 0 lỗi trước khi xuất bản</div>
-          </div>
-          <div class="p-4 ${isReady ? 'bg-white' : 'bg-red-50/70'}">
-            <div class="text-[11px] font-medium ${isReady ? 'text-slate-500' : 'text-red-700'}">Cổng xuất bản (Audit_Gate!B23)</div>
-            <div class="text-sm font-mono font-bold mt-1.5 ${isReady ? 'text-emerald-700' : 'text-red-700'}">
-              ${isReady ? 'READY_FOR_COCKPIT' : 'BLOCKED_REVIEW_REQUIRED'}
-            </div>
-            <div class="text-[11px] mt-0.5 ${isReady ? 'text-slate-400' : 'text-red-700'}">
-              ${isReady ? 'Đủ điều kiện hiển thị cho Sales' : 'Đã tự động khóa nút sao chép'}
-            </div>
-          </div>
-        `;
-      }
-
-      // Sort audit table by SP-HCM-001 -> SP-HCM-012 matching Google Sheet row order
-      const orderedTriggered = [...triggered].sort((a, b) => a.id.localeCompare(b.id));
-      const pill = ok => ok
-        ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px]">Đạt</span>`
-        : `<span class="inline-block px-1.5 py-0.5 rounded bg-red-600 text-white font-semibold text-[10px]">Lỗi</span>`;
-
-      const tbody = document.getElementById('audit-table-body');
-      if (tbody) {
-        tbody.innerHTML = orderedTriggered.map(m => {
-          const a = m.audit;
-          const rowCls = a.status === 'FAIL' ? 'bg-red-50/60' : 'hover:bg-slate-50';
-          return `
-            <tr class="${rowCls}">
-              <td class="py-2.5 px-4">
-                <div class="font-mono text-slate-400 text-[11px]">${m.id}</div>
-                <div class="font-semibold text-slate-900">${escapeHtml(m.name)}</div>
-              </td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${getPriorityBadgeHtml(m.scoring)}</td>
-              <td class="py-2.5 px-2 text-center">${pill(a.kt1)}</td>
-              <td class="py-2.5 px-2 text-center">${pill(a.kt2)}</td>
-              <td class="py-2.5 px-2 text-center">${pill(a.kt3)}</td>
-              <td class="py-2.5 px-2 text-center">${pill(a.kt4)}</td>
-              <td class="py-2.5 px-2 text-center">${pill(a.kt5)}</td>
-              <td class="py-2.5 px-2 text-center">${pill(a.kt6)}</td>
-              <td class="py-2.5 px-3 text-center">
-                <span class="inline-block px-2 py-0.5 rounded font-semibold text-[11px] ${a.status === 'PASS' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-600 text-white'}">
-                  ${a.status}
-                </span>
-              </td>
-              <td class="py-2.5 px-4 text-xs ${a.status === 'PASS' ? 'text-slate-600' : 'text-red-700 font-semibold'}">${escapeHtml(a.note)}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      updateHeaderAuditBadge();
-      refreshIcons();
-    }
-
-    // =========================================================================
-    // 12. INITIALIZE ON WINDOW LOAD
-    // =========================================================================
-    window.onload = function () {
-      try {
-        loadFeedbacksFromStorage();
-        renderCockpit();
-        loadSandboxPreset('SP-HCM-001');
-        renderAuditTab();
-        refreshIcons();
-      } catch (err) {
-        console.error('Initialization error:', err);
-      }
-    };
-  </script>
+  <script src="./app.js"></script>
 </body>
 </html>
