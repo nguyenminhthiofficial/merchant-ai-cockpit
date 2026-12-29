@@ -216,12 +216,19 @@
   // =========================================================================
   // 4. CSV PARSER & GOOGLE SHEETS URL NORMALIZER
   // =========================================================================
-  function normalizeHeaderKey(str) {
-    return String(str || '')
+  function normalizeVietnameseText(str) {
+    return String(str === null || str === undefined ? '' : str)
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[đĐ]/g, 'd')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
       .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function normalizeHeaderKey(str) {
+    return normalizeVietnameseText(str)
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
   }
@@ -517,6 +524,8 @@
     filters: {
       search: '',
       priority: 'ALL',
+      category: 'ALL',
+      district: 'ALL',
       owner: 'ALL',
       tier: 'ALL'
     },
@@ -850,12 +859,206 @@
     return base;
   }
 
+  // =========================================================================
+  // 8B. CHURN RISK TIER CLASSIFICATION & DYNAMIC REASON CODES (MILESTONE 2)
+  // =========================================================================
+  function getRiskTierInfo(scoring) {
+    if (scoring.priority === 'P1 - Khẩn cấp') {
+      return {
+        tierKey: 'HIGH',
+        riskLabel: 'Rủi ro Cao',
+        badgeLabel: 'Rủi ro Cao · P1',
+        fullLabel: 'Rủi ro Cao (P1 ≥ 70)',
+        subGroup: 'Khẩn cấp',
+        badgeClass: 'badge--p1'
+      };
+    }
+    if (scoring.priority === 'P2 - Cảnh báo sớm') {
+      return {
+        tierKey: 'MEDIUM',
+        riskLabel: 'Rủi ro Trung bình',
+        badgeLabel: 'Rủi ro Trung bình · P2',
+        fullLabel: 'Rủi ro Trung bình (P2: 40–69,9)',
+        subGroup: 'Cảnh báo sớm',
+        badgeClass: 'badge--p2'
+      };
+    }
+    if (scoring.priority === 'SYS - Kiểm tra đồng bộ') {
+      return {
+        tierKey: 'SYNC_ERROR',
+        riskLabel: 'Lỗi đồng bộ',
+        badgeLabel: 'Lỗi đồng bộ · SYNC_ERROR',
+        fullLabel: 'Lỗi đồng bộ (SYNC_ERROR)',
+        subGroup: 'Kiểm tra kỹ thuật',
+        badgeClass: 'badge--sync'
+      };
+    }
+    if (scoring.upsell === 'UPSELL_SMARTPOS') {
+      return {
+        tierKey: 'LOW',
+        riskLabel: 'Rủi ro Thấp',
+        badgeLabel: 'Rủi ro Thấp · Upsell SmartPOS',
+        fullLabel: 'Rủi ro Thấp (P3 < 40) · Cơ hội Upsell SmartPOS',
+        subGroup: 'Cơ hội Upsell',
+        badgeClass: 'badge--upsell-pos'
+      };
+    }
+    if (scoring.upsell === 'UPSELL_SMARTSME') {
+      return {
+        tierKey: 'LOW',
+        riskLabel: 'Rủi ro Thấp',
+        badgeLabel: 'Rủi ro Thấp · Upsell SmartSME',
+        fullLabel: 'Rủi ro Thấp (P3 < 40) · Cơ hội Upsell SmartSME',
+        subGroup: 'Cơ hội Upsell',
+        badgeClass: 'badge--upsell-sme'
+      };
+    }
+    return {
+      tierKey: 'LOW',
+      riskLabel: 'Rủi ro Thấp',
+      badgeLabel: 'Rủi ro Thấp · Ổn định',
+      fullLabel: 'Rủi ro Thấp (P3 < 40) · Ổn định',
+      subGroup: 'Ổn định',
+      badgeClass: 'badge--p3'
+    };
+  }
+
+  function buildReasonCodes(m, scInput) {
+    const sc = scInput || computeScore(m);
+    const codes = [];
+
+    if (sc.priority === 'SYS - Kiểm tra đồng bộ') {
+      codes.push({ code: 'SYNC_ERROR', label: 'Lỗi đồng bộ dữ liệu', severity: 'sync' });
+      codes.push({ code: 'MISSING_TX_DATA', label: 'Trống số liệu tuần này', severity: 'sync' });
+      if (m.tickets > 0) {
+        codes.push({
+          code: m.tickets >= 2 ? `REPEAT_TICKET_${m.tickets}X` : 'SUPPORT_TICKET_1X',
+          label: m.tickets >= 2 ? `Khiếu nại lặp lại (${m.tickets} lần)` : 'Báo lỗi tổng đài 1 lần',
+          severity: 'medium'
+        });
+      }
+      return codes;
+    }
+
+    // 1. Inactivity days
+    if (m.days >= 5) {
+      codes.push({ code: `INACTIVE_${m.days}D`, label: `Ngừng GD ${m.days} ngày`, severity: 'high' });
+    } else if (m.days >= 2) {
+      codes.push({ code: `INACTIVE_${m.days}D`, label: `Ngừng GD ${m.days} ngày`, severity: 'medium' });
+    }
+
+    // 2. GMV drop or growth
+    if (typeof sc.gmvChangePct === 'number') {
+      const absGmvPct = Math.round((Math.abs(sc.gmvChangePct * 100) + Number.EPSILON) * 10) / 10;
+      const absGmvStr = absGmvPct.toFixed(1).replace('.', ',') + '%';
+      if (m.gmv === 0 && m.gmv4w > 0) {
+        codes.push({ code: 'ZERO_GMV_WEEK', label: 'Giảm GMV 100% (0đ/tuần)', severity: 'high' });
+      } else if (sc.gmvChangePct <= -0.60) {
+        codes.push({ code: `GMV_DROP_${Math.round(absGmvPct)}`, label: `Giảm GMV ${absGmvStr}`, severity: 'high' });
+      } else if (sc.gmvChangePct <= -0.25) {
+        codes.push({ code: `GMV_DROP_${Math.round(absGmvPct)}`, label: `Giảm GMV ${absGmvStr}`, severity: 'medium' });
+      } else if (sc.gmvChangePct >= 0.20) {
+        codes.push({ code: `GMV_UP_${Math.round(absGmvPct)}`, label: `Tăng trưởng GMV ${formatPct(sc.gmvChangePct)}`, severity: 'positive' });
+      }
+    }
+
+    // 3. Device / Technical failures
+    if (m.fail >= 5) {
+      codes.push({ code: `DEVICE_FAIL_${m.fail}X`, label: `Lỗi thiết bị ${m.fail} lần`, severity: 'high' });
+    } else if (m.fail >= 2) {
+      codes.push({ code: `DEVICE_FAIL_${m.fail}X`, label: `Lỗi thiết bị ${m.fail} lần`, severity: 'medium' });
+    } else if (m.fail === 1 && sc.priority !== 'P3 - Ổn định') {
+      codes.push({ code: 'DEVICE_FAIL_1X', label: 'Lỗi thiết bị 1 lần', severity: 'low' });
+    }
+
+    // 4. Support tickets / Repeat complaints
+    if (m.tickets >= 2) {
+      codes.push({ code: `REPEAT_TICKET_${m.tickets}X`, label: `Khiếu nại lặp lại (${m.tickets} lần)`, severity: 'high' });
+    } else if (m.tickets === 1) {
+      codes.push({ code: 'SUPPORT_TICKET_1X', label: 'Báo lỗi tổng đài 1 lần', severity: 'medium' });
+    }
+
+    // 5. Transaction count drop
+    if (m.tx4w > 0 && m.gmv > 0) {
+      const txChange = (m.tx - m.tx4w) / m.tx4w;
+      if (txChange <= -0.45) {
+        const absTxPct = Math.round((Math.abs(txChange * 100) + Number.EPSILON) * 10) / 10;
+        codes.push({
+          code: `TX_DROP_${Math.round(absTxPct)}`,
+          label: `Giảm đơn ${absTxPct.toFixed(1).replace('.', ',')}%`,
+          severity: txChange <= -0.70 ? 'high' : 'medium'
+        });
+      }
+    }
+
+    // 6. Silent churn / Competitor diversion signal
+    if ((m.days >= 3 || (typeof sc.gmvChangePct === 'number' && sc.gmvChangePct <= -0.40)) && m.fail === 0 && m.tickets === 0) {
+      codes.push({
+        code: 'SILENT_CHURN',
+        label: m.days >= 7 ? 'Ngừng GD không báo lỗi (Nghi rời bỏ)' : 'Giảm GD không lỗi KT (Nghi chia đơn)',
+        severity: m.days >= 7 ? 'high' : 'medium'
+      });
+    }
+
+    // 7. Upsell eligibility, Anti-duplicate block, or Stable operational tags
+    if (sc.upsell === 'UPSELL_SMARTPOS') {
+      codes.push({ code: 'UPSELL_SMARTPOS', label: 'Đủ ĐK nâng cấp SmartPOS', severity: 'positive' });
+    } else if (sc.upsell === 'UPSELL_SMARTSME') {
+      codes.push({ code: 'UPSELL_SMARTSME', label: 'Đủ ĐK gói vốn SmartSME', severity: 'positive' });
+    } else if (m.product_tier === 'SmartPOS + SmartSME') {
+      if (typeof sc.gmvChangePct === 'number' && sc.gmvChangePct >= 0.2 && m.gmv >= 30000000) {
+        codes.push({ code: 'ANTI_DUP_MAX_TIER', label: 'Đã dùng full gói (Chặn chào trùng)', severity: 'neutral' });
+      } else {
+        codes.push({ code: 'FULL_SUITE_ACTIVE', label: 'Trọn bộ SmartPOS + SmartSME', severity: 'neutral' });
+      }
+    }
+
+    if (sc.priority === 'P3 - Ổn định') {
+      if (m.days <= 1 && codes.length < 2) {
+        codes.push({ code: 'ACTIVE_DAILY', label: 'Giao dịch đều đặn', severity: 'low' });
+      }
+      if (m.fail === 0 && m.tickets === 0) {
+        codes.push({ code: 'ZERO_FRICTION', label: 'Vận hành 0 lỗi', severity: 'low' });
+      } else if (codes.length < 2) {
+        codes.push({ code: 'GMV_STABLE', label: `Doanh số ổn định (${formatPct(sc.gmvChangePct)})`, severity: 'low' });
+      }
+    }
+
+    return codes;
+  }
+
+  function renderReasonChipsHtml(reasonCodes, opts) {
+    const options = opts || {};
+    const list = Array.isArray(reasonCodes) ? reasonCodes : [];
+    if (list.length === 0) return '';
+
+    const maxItems = options.maxItems || list.length;
+    const visible = list.slice(0, maxItems);
+    const hiddenCount = list.length - visible.length;
+    const compactCls = options.compact ? 'reason-chip--compact' : '';
+    const wrapCls = options.compact ? 'reason-chips reason-chips--queue' : 'reason-chips';
+
+    const chipsHtml = visible.map(rc => {
+      const sevCls = `reason-chip--${rc.severity || 'low'}`;
+      const codeTag = options.showCode ? `<span class="reason-code-tag">${escapeHtml(rc.code)}</span>` : '';
+      return `<span class="reason-chip ${compactCls} ${sevCls}" title="${escapeHtml(rc.code)}: ${escapeHtml(rc.label)}">${codeTag}<span>${escapeHtml(rc.label)}</span></span>`;
+    }).join('');
+
+    const moreHtml = hiddenCount > 0
+      ? `<span class="reason-chip reason-chip--compact reason-chip--neutral">+${hiddenCount}</span>`
+      : '';
+
+    return `<div class="${wrapCls}">${chipsHtml}${moreHtml}</div>`;
+  }
+
   function getEnrichedMerchants() {
     const items = state.merchants.map(m => {
       const scoring = computeScore(m);
+      const riskTier = getRiskTierInfo(scoring);
+      const reasonCodes = buildReasonCodes(m, scoring);
       const ai = getEffectiveAiOutput(m, scoring);
       const audit = ai ? evaluateAudit(m, scoring, ai) : null;
-      return { ...m, scoring, ai, audit };
+      return { ...m, scoring, riskTier, reasonCodes, ai, audit };
     });
 
     const rank = item => {
@@ -1010,7 +1213,14 @@
   }
 
   function resetToDefaultDataset() {
-    state.filters = { search: '', priority: 'ALL', owner: 'ALL', tier: 'ALL' };
+    state.filters = {
+      search: '',
+      priority: 'ALL',
+      category: 'ALL',
+      district: 'ALL',
+      owner: 'ALL',
+      tier: 'ALL'
+    };
     state.dataSource.sheetUrlOpen = false;
     const searchEl = document.getElementById('filter-search');
     if (searchEl) searchEl.value = '';
@@ -1026,22 +1236,8 @@
   // 10. UI BADGE & HEADER HELPERS
   // =========================================================================
   function getPriorityBadgeHtml(scoring) {
-    if (scoring.priority === 'P1 - Khẩn cấp') {
-      return '<span class="badge badge--p1">P1 · Khẩn cấp</span>';
-    }
-    if (scoring.priority === 'P2 - Cảnh báo sớm') {
-      return '<span class="badge badge--p2">P2 · Cảnh báo</span>';
-    }
-    if (scoring.upsell === 'UPSELL_SMARTPOS') {
-      return '<span class="badge badge--upsell-pos">Upsell SmartPOS</span>';
-    }
-    if (scoring.upsell === 'UPSELL_SMARTSME') {
-      return '<span class="badge badge--upsell-sme">Upsell SmartSME</span>';
-    }
-    if (scoring.priority === 'SYS - Kiểm tra đồng bộ') {
-      return '<span class="badge badge--sync">SYNC_ERROR</span>';
-    }
-    return '<span class="badge badge--p3">P3 · Ổn định</span>';
+    const tierInfo = getRiskTierInfo(scoring);
+    return `<span class="badge ${tierInfo.badgeClass}">${escapeHtml(tierInfo.badgeLabel)}</span>`;
   }
 
   function getScoreColorClass(score) {
@@ -1160,8 +1356,18 @@
   }
 
   // =========================================================================
-  // 11. TAB 1: COCKPIT RENDERING
+  // 11. TAB 1: COCKPIT, MULTI-FILTER & ACCENT-INSENSITIVE SEARCH
   // =========================================================================
+  function countByField(items, field) {
+    const counts = {};
+    items.forEach(item => {
+      const val = item[field];
+      if (!val) return;
+      counts[val] = (counts[val] || 0) + 1;
+    });
+    return counts;
+  }
+
   function syncDynamicFilterSelects() {
     const all = getEnrichedMerchants();
     const cTotal = all.length;
@@ -1169,40 +1375,77 @@
     const cP2 = all.filter(m => m.scoring.priority === 'P2 - Cảnh báo sớm').length;
     const cUpsell = all.filter(m => m.scoring.upsell !== 'NO').length;
     const cStable = all.filter(m => m.scoring.priority === 'P3 - Ổn định' && m.scoring.upsell === 'NO').length;
+    const cLowAll = cUpsell + cStable;
     const cSys = all.filter(m => m.scoring.priority === 'SYS - Kiểm tra đồng bộ').length;
+
+    const validPriorities = ['ALL', 'P1 - Khẩn cấp', 'P2 - Cảnh báo sớm', 'LOW_ALL', 'UPSELL', 'P3_STABLE', 'SYS - Kiểm tra đồng bộ'];
+    if (!validPriorities.includes(state.filters.priority)) {
+      state.filters.priority = 'ALL';
+    }
 
     const priSel = document.getElementById('filter-priority');
     if (priSel) {
       priSel.innerHTML = [
-        `<option value="ALL">Phân nhóm: Tất cả (${cTotal})</option>`,
-        `<option value="P1 - Khẩn cấp">P1 - Khẩn cấp (${cP1})</option>`,
-        `<option value="P2 - Cảnh báo sớm">P2 - Cảnh báo sớm (${cP2})</option>`,
-        `<option value="UPSELL">Cơ hội Upsell (${cUpsell})</option>`,
-        `<option value="P3_STABLE">P3 - Ổn định (${cStable})</option>`,
-        `<option value="SYS - Kiểm tra đồng bộ">Lỗi đồng bộ (${cSys})</option>`
+        `<option value="ALL">Mức rủi ro: Tất cả (${cTotal})</option>`,
+        `<option value="P1 - Khẩn cấp">Rủi ro Cao · P1 ≥ 70 (${cP1})</option>`,
+        `<option value="P2 - Cảnh báo sớm">Rủi ro Trung bình · P2 (${cP2})</option>`,
+        `<option value="LOW_ALL">Rủi ro Thấp · Tất cả P3 (${cLowAll})</option>`,
+        `<option value="UPSELL">↳ Rủi ro Thấp · Cơ hội Upsell (${cUpsell})</option>`,
+        `<option value="P3_STABLE">↳ Rủi ro Thấp · Ổn định (${cStable})</option>`,
+        `<option value="SYS - Kiểm tra đồng bộ">Lỗi đồng bộ · SYNC_ERROR (${cSys})</option>`
       ].join('');
       priSel.value = state.filters.priority;
     }
 
-    const owners = Array.from(new Set(state.merchants.map(m => m.sales_owner).filter(Boolean)));
+    // Dynamic Category select
+    const catCounts = countByField(state.merchants, 'category');
+    const categories = Object.keys(catCounts).sort((a, b) => a.localeCompare(b, 'vi'));
+    if (state.filters.category !== 'ALL' && !categories.includes(state.filters.category)) {
+      state.filters.category = 'ALL';
+    }
+    const catSel = document.getElementById('filter-category');
+    if (catSel) {
+      catSel.innerHTML = `<option value="ALL">Ngành hàng: Tất cả (${categories.length})</option>` +
+        categories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${catCounts[cat]})</option>`).join('');
+      catSel.value = state.filters.category;
+    }
+
+    // Dynamic District select
+    const distCounts = countByField(state.merchants, 'district');
+    const districts = Object.keys(distCounts).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+    if (state.filters.district !== 'ALL' && !districts.includes(state.filters.district)) {
+      state.filters.district = 'ALL';
+    }
+    const distSel = document.getElementById('filter-district');
+    if (distSel) {
+      distSel.innerHTML = `<option value="ALL">Khu vực: Tất cả (${districts.length})</option>` +
+        districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)} (${distCounts[d]})</option>`).join('');
+      distSel.value = state.filters.district;
+    }
+
+    // Dynamic Sales Owner select
+    const ownerCounts = countByField(state.merchants, 'sales_owner');
+    const owners = Object.keys(ownerCounts).sort((a, b) => a.localeCompare(b, 'vi'));
     if (state.filters.owner !== 'ALL' && !owners.includes(state.filters.owner)) {
       state.filters.owner = 'ALL';
     }
     const ownerSel = document.getElementById('filter-owner');
     if (ownerSel) {
-      ownerSel.innerHTML = `<option value="ALL">Phụ trách: Tất cả</option>` +
-        owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+      ownerSel.innerHTML = `<option value="ALL">Sales: Tất cả (${owners.length})</option>` +
+        owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)} (${ownerCounts[o]})</option>`).join('');
       ownerSel.value = state.filters.owner;
     }
 
-    const tiers = Array.from(new Set(state.merchants.map(m => m.product_tier).filter(Boolean)));
+    // Dynamic Product Tier select
+    const tierCounts = countByField(state.merchants, 'product_tier');
+    const tiers = Object.keys(tierCounts);
     if (state.filters.tier !== 'ALL' && !tiers.includes(state.filters.tier)) {
       state.filters.tier = 'ALL';
     }
     const tierSel = document.getElementById('filter-tier');
     if (tierSel) {
-      tierSel.innerHTML = `<option value="ALL">Gói dịch vụ: Tất cả</option>` +
-        tiers.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      tierSel.innerHTML = `<option value="ALL">Gói SP: Tất cả (${tiers.length})</option>` +
+        tiers.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)} (${tierCounts[t]})</option>`).join('');
       tierSel.value = state.filters.tier;
     }
   }
@@ -1218,11 +1461,11 @@
 
     const cards = [
       { key: 'ALL', label: 'Tổng điểm bán', count: cTotal, sub: '100% danh mục', dot: 'dot--slate-dark' },
-      { key: 'P1 - Khẩn cấp', label: 'P1 · Khẩn cấp', count: cP1, sub: 'Điểm ≥ 70 · Gọi ngay', dot: 'dot--red' },
-      { key: 'P2 - Cảnh báo sớm', label: 'P2 · Cảnh báo sớm', count: cP2, sub: 'Điểm 40–69,9', dot: 'dot--amber' },
-      { key: 'UPSELL', label: 'Cơ hội Upsell', count: cUpsell, sub: 'SmartPOS / SmartSME', dot: 'dot--emerald' },
-      { key: 'P3_STABLE', label: 'P3 · Ổn định', count: cStable, sub: 'Không gọi AI', dot: 'dot--slate-light' },
-      { key: 'SYS - Kiểm tra đồng bộ', label: 'Lỗi đồng bộ', count: cSys, sub: 'Chuyển IT xử lý', dot: 'dot--slate' }
+      { key: 'P1 - Khẩn cấp', label: 'Rủi ro Cao · P1', count: cP1, sub: 'Điểm ≥ 70 · Gọi ngay', dot: 'dot--red' },
+      { key: 'P2 - Cảnh báo sớm', label: 'Rủi ro TB · P2', count: cP2, sub: 'Điểm 40–69,9', dot: 'dot--amber' },
+      { key: 'UPSELL', label: 'Rủi ro Thấp · Upsell', count: cUpsell, sub: 'P3 < 40 · Tăng trưởng', dot: 'dot--emerald' },
+      { key: 'P3_STABLE', label: 'Rủi ro Thấp · Ổn định', count: cStable, sub: 'P3 < 40 · Không gọi AI', dot: 'dot--slate-light' },
+      { key: 'SYS - Kiểm tra đồng bộ', label: 'Lỗi đồng bộ', count: cSys, sub: 'SYNC_ERROR · Chuyển IT', dot: 'dot--slate' }
     ];
 
     const grid = document.getElementById('kpi-cards-grid');
@@ -1255,48 +1498,213 @@
   function updateFilters() {
     const searchEl = document.getElementById('filter-search');
     const priEl = document.getElementById('filter-priority');
+    const catEl = document.getElementById('filter-category');
+    const distEl = document.getElementById('filter-district');
     const ownerEl = document.getElementById('filter-owner');
     const tierEl = document.getElementById('filter-tier');
 
-    state.filters.search = (searchEl ? searchEl.value : '').trim().toLowerCase();
+    state.filters.search = (searchEl ? searchEl.value : '').trim();
     state.filters.priority = priEl ? priEl.value : 'ALL';
+    state.filters.category = catEl ? catEl.value : 'ALL';
+    state.filters.district = distEl ? distEl.value : 'ALL';
     state.filters.owner = ownerEl ? ownerEl.value : 'ALL';
     state.filters.tier = tierEl ? tierEl.value : 'ALL';
     renderCockpit();
   }
 
+  function clearSearchInput() {
+    state.filters.search = '';
+    if (typeof document !== 'undefined') {
+      const searchEl = document.getElementById('filter-search');
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.focus();
+      }
+      renderCockpit();
+    }
+  }
+
+  function clearSingleFilter(filterKey) {
+    if (filterKey === 'search') {
+      clearSearchInput();
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(state.filters, filterKey)) {
+      state.filters[filterKey] = 'ALL';
+      if (typeof document !== 'undefined') {
+        const elMap = {
+          priority: 'filter-priority',
+          category: 'filter-category',
+          district: 'filter-district',
+          owner: 'filter-owner',
+          tier: 'filter-tier'
+        };
+        const el = document.getElementById(elMap[filterKey]);
+        if (el) el.value = 'ALL';
+        renderCockpit();
+      }
+    }
+  }
+
   function resetFilters() {
-    state.filters = { search: '', priority: 'ALL', owner: 'ALL', tier: 'ALL' };
-    const s = document.getElementById('filter-search');
-    const p = document.getElementById('filter-priority');
-    const o = document.getElementById('filter-owner');
-    const t = document.getElementById('filter-tier');
-    if (s) s.value = '';
-    if (p) p.value = 'ALL';
-    if (o) o.value = 'ALL';
-    if (t) t.value = 'ALL';
-    renderCockpit();
+    state.filters = {
+      search: '',
+      priority: 'ALL',
+      category: 'ALL',
+      district: 'ALL',
+      owner: 'ALL',
+      tier: 'ALL'
+    };
+    if (typeof document !== 'undefined') {
+      const s = document.getElementById('filter-search');
+      const p = document.getElementById('filter-priority');
+      const c = document.getElementById('filter-category');
+      const d = document.getElementById('filter-district');
+      const o = document.getElementById('filter-owner');
+      const t = document.getElementById('filter-tier');
+      if (s) s.value = '';
+      if (p) p.value = 'ALL';
+      if (c) c.value = 'ALL';
+      if (d) d.value = 'ALL';
+      if (o) o.value = 'ALL';
+      if (t) t.value = 'ALL';
+      renderCockpit();
+    }
+  }
+
+  function buildMerchantRawHaystack(m) {
+    const reasonText = Array.isArray(m.reasonCodes)
+      ? m.reasonCodes.map(rc => `${rc.code} ${rc.label}`).join(' ')
+      : '';
+    const riskText = m.riskTier
+      ? `${m.riskTier.riskLabel} ${m.riskTier.badgeLabel} ${m.riskTier.fullLabel}`
+      : '';
+    return `${m.id} ${m.name} ${m.category} ${m.district} ${m.sales_owner} ${m.product_tier} ${m.sync} ${m.scoring.priority} ${riskText} ${reasonText}`;
+  }
+
+  function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function matchesMerchantSearch(m, rawSearch) {
+    const trimmed = String(rawSearch || '').trim();
+    if (!trimmed) return true;
+
+    const rawHay = buildMerchantRawHaystack(m).toLowerCase();
+    const normHay = normalizeVietnameseText(rawHay);
+    const normQuery = normalizeVietnameseText(trimmed);
+    if (!normQuery) return true;
+
+    const rawTokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+    const normTokens = normQuery.split(' ').filter(Boolean);
+
+    // When user types accented Vietnamese syllables (or đ/Đ), preserve diacritic specificity
+    for (let i = 0; i < rawTokens.length; i++) {
+      const rTok = rawTokens[i];
+      const nTok = normalizeVietnameseText(rTok);
+      if (rTok !== nTok && !rawHay.includes(rTok)) {
+        return false;
+      }
+    }
+
+    if (normHay.includes(normQuery)) {
+      return true;
+    }
+
+    const idAndTierNorm = normalizeVietnameseText(`${m.id} ${m.product_tier}`);
+    return normTokens.every((tok, idx) => {
+      const isLast = idx === normTokens.length - 1;
+      const isNumeric = /^\d+$/.test(tok);
+      const pattern = (isLast && !isNumeric)
+        ? new RegExp(`(^|[^a-z0-9])${escapeRegExp(tok)}`)
+        : new RegExp(`(^|[^a-z0-9])${escapeRegExp(tok)}($|[^a-z0-9])`);
+      return pattern.test(normHay) || (tok.length >= 3 && idAndTierNorm.includes(tok));
+    });
   }
 
   function getFilteredMerchants() {
     return getEnrichedMerchants().filter(m => {
-      if (state.filters.search) {
-        const hay = `${m.id} ${m.name} ${m.district} ${m.category} ${m.sales_owner}`.toLowerCase();
-        if (!hay.includes(state.filters.search)) return false;
+      if (state.filters.search && !matchesMerchantSearch(m, state.filters.search)) {
+        return false;
       }
+
       if (state.filters.priority !== 'ALL') {
-        if (state.filters.priority === 'UPSELL') {
+        const pf = state.filters.priority;
+        if (pf === 'UPSELL') {
           if (m.scoring.upsell === 'NO') return false;
-        } else if (state.filters.priority === 'P3_STABLE') {
+        } else if (pf === 'P3_STABLE') {
           if (!(m.scoring.priority === 'P3 - Ổn định' && m.scoring.upsell === 'NO')) return false;
+        } else if (pf === 'LOW_ALL' || pf === 'LOW') {
+          if (m.riskTier.tierKey !== 'LOW') return false;
+        } else if (pf === 'HIGH') {
+          if (m.riskTier.tierKey !== 'HIGH') return false;
+        } else if (pf === 'MEDIUM') {
+          if (m.riskTier.tierKey !== 'MEDIUM') return false;
+        } else if (pf === 'SYNC_ERROR') {
+          if (m.riskTier.tierKey !== 'SYNC_ERROR') return false;
         } else {
-          if (m.scoring.priority !== state.filters.priority) return false;
+          if (m.scoring.priority !== pf) return false;
         }
       }
+
+      if (state.filters.category !== 'ALL' && m.category !== state.filters.category) return false;
+      if (state.filters.district !== 'ALL' && m.district !== state.filters.district) return false;
       if (state.filters.owner !== 'ALL' && m.sales_owner !== state.filters.owner) return false;
       if (state.filters.tier !== 'ALL' && m.product_tier !== state.filters.tier) return false;
+
       return true;
     });
+  }
+
+  function renderFilterStatus(filteredCount, totalCount) {
+    const clearBtn = document.getElementById('btn-clear-search');
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', !state.filters.search);
+    }
+
+    const resultCountEl = document.getElementById('filter-result-count');
+    if (resultCountEl) {
+      resultCountEl.textContent = `Đang hiển thị ${filteredCount} / ${totalCount} điểm bán`;
+    }
+
+    const chipsEl = document.getElementById('active-filter-chips');
+    if (!chipsEl) return;
+
+    const priorityLabels = {
+      'P1 - Khẩn cấp': 'Rủi ro Cao (P1)',
+      'P2 - Cảnh báo sớm': 'Rủi ro TB (P2)',
+      'LOW_ALL': 'Rủi ro Thấp (Tất cả P3)',
+      'UPSELL': 'Rủi ro Thấp · Upsell',
+      'P3_STABLE': 'Rủi ro Thấp · Ổn định',
+      'SYS - Kiểm tra đồng bộ': 'Lỗi đồng bộ'
+    };
+
+    const activeChips = [];
+    if (state.filters.search) {
+      activeChips.push({ key: 'search', text: `Tìm: "${state.filters.search}"` });
+    }
+    if (state.filters.priority !== 'ALL') {
+      activeChips.push({ key: 'priority', text: priorityLabels[state.filters.priority] || state.filters.priority });
+    }
+    if (state.filters.category !== 'ALL') {
+      activeChips.push({ key: 'category', text: `Ngành: ${state.filters.category}` });
+    }
+    if (state.filters.district !== 'ALL') {
+      activeChips.push({ key: 'district', text: `Khu vực: ${state.filters.district}` });
+    }
+    if (state.filters.owner !== 'ALL') {
+      activeChips.push({ key: 'owner', text: `Sales: ${state.filters.owner}` });
+    }
+    if (state.filters.tier !== 'ALL') {
+      activeChips.push({ key: 'tier', text: `Gói: ${state.filters.tier}` });
+    }
+
+    chipsEl.innerHTML = activeChips.map(ch => `
+      <button type="button" onclick="clearSingleFilter('${ch.key}')" class="active-filter-pill" title="Bỏ điều kiện lọc này">
+        <span>${escapeHtml(ch.text)}</span>
+        <span aria-hidden="true">&#10005;</span>
+      </button>
+    `).join('');
   }
 
   function selectMerchant(id) {
@@ -1333,9 +1741,12 @@
     syncDynamicFilterSelects();
     renderKpiCards();
 
+    const totalCount = state.merchants.length;
     const filtered = getFilteredMerchants();
+    renderFilterStatus(filtered.length, totalCount);
+
     const countBadge = document.getElementById('list-count-badge');
-    if (countBadge) countBadge.textContent = `${filtered.length} điểm bán`;
+    if (countBadge) countBadge.textContent = `${filtered.length} / ${totalCount} điểm bán`;
 
     if (filtered.length > 0 && !filtered.some(m => m.id === state.selectedMerchantId)) {
       state.selectedMerchantId = filtered[0].id;
@@ -1344,7 +1755,14 @@
     const listEl = document.getElementById('merchant-list');
     if (listEl) {
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">Không tìm thấy cửa hàng khớp bộ lọc.</div>`;
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div>Không tìm thấy điểm bán nào khớp điều kiện lọc hiện tại.</div>
+            <button type="button" onclick="resetFilters()" class="btn btn-xs btn-outline" style="margin-top:10px">
+              Đặt lại bộ lọc
+            </button>
+          </div>
+        `;
       } else {
         listEl.innerHTML = filtered.map(m => {
           const isSelected = m.id === state.selectedMerchantId;
@@ -1371,11 +1789,12 @@
                   </div>
                   <h4 class="merchant-name">${escapeHtml(m.name)}</h4>
                   <div class="merchant-sub">
-                    ${escapeHtml(m.district)} &middot; ${escapeHtml(m.product_tier)} &middot; <span style="color:#334155">${escapeHtml(m.sales_owner)}</span>
+                    ${escapeHtml(m.category)} &middot; ${escapeHtml(m.district)} &middot; ${escapeHtml(m.product_tier)} &middot; <span style="color:#334155">${escapeHtml(m.sales_owner)}</span>
                   </div>
+                  ${renderReasonChipsHtml(m.reasonCodes, { compact: true, maxItems: 3 })}
                 </div>
                 <div class="merchant-row-right tabular-nums">
-                  <div class="score-pill ${scoreCls}">${scoreDisplay}</div>
+                  <div class="score-pill ${scoreCls}" title="Churn Score: ${scoreDisplay}">${scoreDisplay}</div>
                   <div style="font-size:11px;font-weight:600;margin-top:4px" class="${pctCls}">${pctStr}</div>
                 </div>
               </div>
@@ -1410,6 +1829,31 @@
     return m.ai
       ? `<strong>Gợi ý hành động từ SHOP SmartPay:</strong> ${escapeHtml(m.ai.insights[2] || m.ai.action)}`
       : 'Cửa hàng đang vận hành ổn định, duy trì thanh toán tập trung qua SmartPay để tự động tổng hợp báo cáo cuối ngày.';
+  }
+
+  function renderChurnScaleHtml(sc, riskTier) {
+    const hasNumericScore = typeof sc.score === 'number';
+    const markerPct = hasNumericScore ? Math.min(100, Math.max(0, sc.score)) : null;
+
+    return `
+      <div class="churn-scale-wrap">
+        <div class="flex-between" style="font-size:11px;margin-bottom:5px">
+          <span class="text-muted">Phân tầng thang điểm Churn Score (0–100)</span>
+          <strong style="color:#0F172A">${escapeHtml(riskTier.fullLabel)}</strong>
+        </div>
+        <div class="churn-scale-track">
+          <span class="churn-scale-seg churn-scale-seg--low" title="Rủi ro Thấp: 0 – 39,9"></span>
+          <span class="churn-scale-seg churn-scale-seg--med" title="Rủi ro Trung bình: 40 – 69,9"></span>
+          <span class="churn-scale-seg churn-scale-seg--high" title="Rủi ro Cao: 70 – 100"></span>
+          ${markerPct !== null ? `<span class="churn-scale-marker" style="left:${markerPct}%" title="Churn Score: ${formatScore(sc.score)}/100"></span>` : ''}
+        </div>
+        <div class="churn-scale-legend tabular-nums">
+          <span>0 · Thấp (P3 &lt; 40)</span>
+          <span>40 · Trung bình (P2: 40–69,9)</span>
+          <span>70 · Cao (P1 ≥ 70) · 100</span>
+        </div>
+      </div>
+    `;
   }
 
   function renderMerchantDetail() {
@@ -1648,12 +2092,22 @@
           </p>
         </div>
         <div style="text-align:right" class="tabular-nums">
-          <div style="font-size:11px;font-weight:500;color:#64748B">Điểm rủi ro rời bỏ</div>
+          <div style="font-size:11px;font-weight:500;color:#64748B">Churn Score (0–100)</div>
           <div style="margin-top:3px" class="score-pill score-pill--lg ${scoreCls}">
             <span>${formatScore(sc.score)}</span>
             ${typeof sc.score === 'number' ? '<span style="font-size:12px;font-weight:400;opacity:0.75">/100</span>' : ''}
           </div>
+          <div style="font-size:11px;font-weight:600;color:#475569;margin-top:2px">${escapeHtml(m.riskTier.riskLabel)}</div>
         </div>
+      </div>
+
+      <!-- Reason Codes Strip -->
+      <div class="subtle-box stack-sm">
+        <div class="flex-between">
+          <span class="section-eyebrow" style="color:#334155">Lý do cảnh báo &amp; Tín hiệu nhận diện (Reason Codes)</span>
+          <span class="text-faint" style="font-size:11px">${m.reasonCodes.length} mã tín hiệu</span>
+        </div>
+        ${renderReasonChipsHtml(m.reasonCodes, { showCode: true })}
       </div>
 
       <div class="metrics-strip tabular-nums">
@@ -1683,7 +2137,7 @@
 
       <div class="subtle-box">
         <div class="flex-between">
-          <span style="font-size:12px;font-weight:600;color:#334155">Cấu thành điểm rủi ro</span>
+          <span style="font-size:12px;font-weight:600;color:#334155">Cấu thành điểm rủi ro (Scoring_Engine)</span>
           <span class="mono text-faint" style="font-size:11px">35 + 30 + 20 + 15 = 100</span>
         </div>
         <div class="score-bars-grid">
@@ -1692,6 +2146,7 @@
           ${barHtml('Giảm số lượng đơn (S_Tx_Drop)', sc.sTxDrop, 20, 'bar-fill--amber')}
           ${barHtml('Sự cố & Tickets (S_Friction)', sc.sFriction, 15, 'bar-fill--slate')}
         </div>
+        ${renderChurnScaleHtml(sc, m.riskTier)}
       </div>
 
       ${bodySection}
@@ -1899,6 +2354,8 @@
     } : null;
 
     const simAudit = simAiObj ? evaluateAudit(simMerchant, sc, simAiObj) : null;
+    const simRiskTier = getRiskTierInfo(sc);
+    const simReasonCodes = buildReasonCodes(simMerchant, sc);
 
     out.innerHTML = `
       <div class="card detail-panel stack-md">
@@ -1920,6 +2377,8 @@
           </div>
         </div>
 
+        ${renderReasonChipsHtml(simReasonCodes, { showCode: true })}
+
         <div class="sandbox-mini-grid tabular-nums">
           <div class="subtle-box" style="padding:10px">
             <div style="font-size:11px;color:#64748B">S_Inactivity</div>
@@ -1938,6 +2397,8 @@
             <div style="font-size:14px;font-weight:700;margin-top:2px">${typeof sc.sFriction === 'number' ? formatScore(sc.sFriction) : '—'} / 15</div>
           </div>
         </div>
+
+        ${renderChurnScaleHtml(sc, simRiskTier)}
       </div>
 
       <div class="card detail-panel stack-md">
@@ -2185,13 +2646,17 @@
     BANNED_PHRASES,
     state,
     icon,
+    normalizeVietnameseText,
     parseCsvNumber,
     parseMerchantsCsv,
     normalizeGoogleSheetCsvUrl,
     computeScore,
     evaluateAudit,
+    getRiskTierInfo,
+    buildReasonCodes,
     buildDynamicAiOutput,
     getEnrichedMerchants,
+    getFilteredMerchants,
     applyCsvDataset,
     handleCsvFileUpload,
     toggleSheetUrlDrawer,
@@ -2201,6 +2666,8 @@
     switchTab,
     setPriorityFilter,
     updateFilters,
+    clearSearchInput,
+    clearSingleFilter,
     resetFilters,
     selectMerchant,
     switchDetailSubTab,

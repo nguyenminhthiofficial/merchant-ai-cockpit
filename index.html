@@ -70,35 +70,68 @@
         <!-- Rendered by app.js -->
       </div>
 
-      <!-- Compact Toolbar Filter Bar -->
-      <div class="card filter-bar">
-        <div class="search-box">
-          <span class="search-box-icon" aria-hidden="true">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
-            </svg>
-          </span>
-          <input id="filter-search" type="text" placeholder="Tìm tên cửa hàng, mã SP-HCM, quận..." oninput="updateFilters()" class="search-input" />
+      <!-- Multi-Dimension Filter & Accent-Insensitive Search Panel -->
+      <div class="card filter-panel">
+        <div class="filter-controls-row">
+          <div class="search-box">
+            <span class="search-box-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </span>
+            <input
+              id="filter-search"
+              type="text"
+              placeholder="Tìm không dấu / có dấu: tên quán, mã SP, ngành, quận, lý do..."
+              oninput="updateFilters()"
+              class="search-input"
+            />
+            <button
+              type="button"
+              id="btn-clear-search"
+              onclick="clearSearchInput()"
+              class="search-clear-btn hidden"
+              aria-label="Xóa từ khóa tìm kiếm"
+              title="Xóa tìm kiếm"
+            >&#10005;</button>
+          </div>
+
+          <div class="filter-selects-wrap">
+            <select id="filter-priority" onchange="updateFilters()" aria-label="Lọc theo mức rủi ro và nhóm ưu tiên" class="select-control">
+              <option value="ALL">Mức rủi ro: Tất cả (20)</option>
+            </select>
+
+            <select id="filter-category" onchange="updateFilters()" aria-label="Lọc theo ngành hàng" class="select-control">
+              <option value="ALL">Ngành hàng: Tất cả</option>
+            </select>
+
+            <select id="filter-district" onchange="updateFilters()" aria-label="Lọc theo khu vực" class="select-control">
+              <option value="ALL">Khu vực: Tất cả</option>
+            </select>
+
+            <select id="filter-owner" onchange="updateFilters()" aria-label="Lọc theo nhân viên phụ trách" class="select-control">
+              <option value="ALL">Sales: Tất cả</option>
+            </select>
+
+            <select id="filter-tier" onchange="updateFilters()" aria-label="Lọc theo gói sản phẩm" class="select-control">
+              <option value="ALL">Gói SP: Tất cả</option>
+            </select>
+          </div>
         </div>
 
-        <select id="filter-priority" onchange="updateFilters()" aria-label="Lọc theo phân nhóm" class="select-control">
-          <option value="ALL">Phân nhóm: Tất cả (20)</option>
-        </select>
+        <div class="filter-status-row">
+          <div class="filter-status-left">
+            <span id="filter-result-count" class="filter-result-count tabular-nums">Đang hiển thị 20 / 20 điểm bán</span>
+            <div id="active-filter-chips" class="flex-wrap-gap"></div>
+          </div>
 
-        <select id="filter-owner" onchange="updateFilters()" aria-label="Lọc theo nhân viên phụ trách" class="select-control">
-          <option value="ALL">Phụ trách: Tất cả</option>
-        </select>
-
-        <select id="filter-tier" onchange="updateFilters()" aria-label="Lọc theo gói dịch vụ" class="select-control">
-          <option value="ALL">Gói dịch vụ: Tất cả</option>
-        </select>
-
-        <button type="button" id="btn-reset-filters" onclick="resetFilters()" class="btn btn-ghost">
-          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>
-          </svg>
-          <span>Xóa lọc</span>
-        </button>
+          <button type="button" id="btn-reset-filters" onclick="resetFilters()" class="btn btn-xs btn-outline">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>
+            </svg>
+            <span>Đặt lại bộ lọc</span>
+          </button>
+        </div>
       </div>
 
       <!-- Master-Detail Workspace -->
