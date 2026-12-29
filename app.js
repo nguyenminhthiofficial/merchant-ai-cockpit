@@ -204,7 +204,14 @@
     'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line>',
     'link': '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>',
     'database': '<ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path>',
-    'x': '<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>'
+    'x': '<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>',
+    'phone': '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>',
+    'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>',
+    'clock': '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>',
+    'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline>',
+    'shield-alert': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path>',
+    'package': '<path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path>',
+    'trash-2': '<path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>'
   };
 
   function icon(name, extraClass) {
@@ -1051,6 +1058,285 @@
     return `<div class="${wrapCls}">${chipsHtml}${moreHtml}</div>`;
   }
 
+  // =========================================================================
+  // 8C. SALES AI ASSISTANT & MERCHANT RECOMMENDATION / UPLIFT (MILESTONE 3)
+  // =========================================================================
+  function buildSalesAssistantPlan(m, scInput, reasonCodesInput, aiInput) {
+    const sc = scInput || computeScore(m);
+    const reasonCodes = reasonCodesInput || buildReasonCodes(m, sc);
+    const ai = aiInput !== undefined ? aiInput : getEffectiveAiOutput(m, sc);
+    const linkedCodes = reasonCodes.map(rc => rc.code);
+    const ownerName = m.sales_owner && m.sales_owner !== 'Chưa gán' ? m.sales_owner : 'nhân viên phụ trách';
+
+    if (sc.priority === 'SYS - Kiểm tra đồng bộ') {
+      return {
+        profileSummary: `Điểm bán ngành ${m.category} tại ${m.district}, đang sử dụng gói ${m.product_tier} (Sales phụ trách: ${m.sales_owner}). Mức nền TB 4 tuần đạt ${formatVND(m.gmv4w)}/tuần (${m.tx4w} đơn/tuần), nhưng dữ liệu giao dịch tuần hiện tại đang gián đoạn đồng bộ (SYNC_ERROR).`,
+        linkedCodes,
+        diagnosis: 'Trường ngày ngừng giao dịch, doanh số và số đơn tuần này bị trống do lỗi đồng bộ dữ liệu (khác với giá trị 0 VND thực tế của điểm bán ngừng hoạt động). Hệ thống tự động khóa tiếp cận thương mại để tránh gọi nhầm khách hàng.',
+        nextBestAction: 'Tạo phiếu kỹ thuật kiểm tra kết nối đồng bộ dữ liệu trước; tuyệt đối KHÔNG gọi chào bán hay hỏi doanh số chủ quán trước khi trạng thái đồng bộ trở về OK.',
+        slaText: 'SLA Kỹ thuật: Kiểm tra trong 4 giờ · KHÓA GỌI CHÀO BÁN',
+        slaClass: 'sla-badge--hold',
+        channel: 'Phiếu kỹ thuật nội bộ (Data / POS Sync)',
+        allowSalesCall: false,
+        callScript: null,
+        zaloMessage: null,
+        itTicketTemplate: [
+          `[PHIẾU KIỂM TRA ĐỒNG BỘ DỮ LIỆU — SYNC_ERROR]`,
+          `• Điểm bán: ${m.id} — ${m.name} (${m.district} · ${m.category})`,
+          `• Gói đang dùng: ${m.product_tier} | Sales phụ trách: ${m.sales_owner}`,
+          `• Hiện trạng: Thiếu dữ liệu giao dịch tuần này (Nền TB 4 tuần: ${formatVND(m.gmv4w)} / ${m.tx4w} đơn; ${m.tickets} ticket 14 ngày).`,
+          `• Đề nghị: Đối soát kết nối đồng bộ trong 4 giờ. Tạm khóa hàng đợi gọi Sales tới khi sync_status = OK.`
+        ].join('\n')
+      };
+    }
+
+    const aov = (m.tx && m.tx > 0)
+      ? Math.round(m.gmv / m.tx)
+      : (m.tx4w > 0 ? Math.round(m.gmv4w / m.tx4w) : 0);
+    const activityNote = m.days === 0
+      ? 'phát sinh giao dịch đều hôm nay'
+      : `đã ${m.days} ngày chưa phát sinh giao dịch mới`;
+
+    const profileSummary = `Điểm bán ngành ${m.category} tại ${m.district}, đang dùng gói ${m.product_tier} (Sales: ${m.sales_owner}). Tuần này đạt ${formatVND(m.gmv)} (${formatPct(sc.gmvChangePct)} so với TB 4 tuần ${formatVND(m.gmv4w)}), ${m.tx} đơn (giá trị đơn TB ~${formatVND(aov)}), ${activityNote}, ghi nhận ${m.fail} GD lỗi (7 ngày) và ${m.tickets} ticket (14 ngày).`;
+
+    if (sc.triggerAI !== 'YES' || !ai) {
+      const isFullSuiteHighGrowth = m.product_tier === 'SmartPOS + SmartSME' && sc.gmvChangePct >= 0.2 && m.gmv >= 30000000;
+      return {
+        profileSummary,
+        linkedCodes,
+        diagnosis: isFullSuiteHighGrowth
+          ? `Doanh số tăng trưởng mạnh (${formatPct(sc.gmvChangePct)}, đạt ${formatVND(m.gmv)}/tuần), vận hành 0% lỗi nhưng điểm bán đã đăng ký đầy đủ trọn bộ cao nhất SmartPOS + SmartSME (kích hoạt quy tắc ANTI_DUP_MAX_TIER).`
+          : `Vận hành ổn định (Churn Score ${formatScore(sc.score)}/100): giao dịch duy trì đều (${formatPct(sc.gmvChangePct)} so với TB 4 tuần), không có dấu hiệu rời bỏ và chưa chạm ngưỡng kích hoạt bán chéo (+20% & ≥ 30 triệu/tuần).`,
+        nextBestAction: isFullSuiteHighGrowth
+          ? 'Tắt toàn bộ kịch bản chào bán chéo trùng lặp để bảo vệ trải nghiệm khách hàng VIP; duy trì gửi báo cáo doanh thu tuần tự động qua SHOP SmartPay.'
+          : 'Không kích hoạt cuộc gọi Sales thủ công nhằm tối ưu nguồn lực cho nhóm P1/P2; duy trì gửi bản tin tổng kết doanh thu tự động trên ứng dụng SHOP SmartPay.',
+        slaText: isFullSuiteHighGrowth
+          ? 'SLA: Chăm sóc VIP định kỳ hàng tháng (Chặn chào trùng)'
+          : 'SLA: Tự động hóa qua App (Không cần gọi thủ công)',
+        slaClass: 'sla-badge--routine',
+        channel: 'Thông báo tự động trên ứng dụng SHOP SmartPay',
+        allowSalesCall: false,
+        callScript: null,
+        zaloMessage: [
+          `[SmartPay Tổng kết Tuần] Chào anh/chị ${m.name}, ${ownerName} gửi nhanh kết quả giao dịch tuần qua:`,
+          `• Doanh số ghi nhận: ${formatShortVND(m.gmv)} (${m.tx} đơn thành công, biến động ${formatPct(sc.gmvChangePct)} so với TB 4 tuần).`,
+          `• Hệ thống ${m.product_tier} đang vận hành ổn định. Anh/chị cần hỗ trợ thêm ấn phẩm quầy thu ngân cứ nhắn em nhé!`
+        ].join('\n'),
+        itTicketTemplate: null
+      };
+    }
+
+    // Trigger_AI === 'YES' (P1, P2, or Upsell)
+    let slaText = 'SLA: Xử lý trong 24 giờ';
+    let slaClass = 'sla-badge--early';
+    let channel = 'Nhắn Zalo chăm sóc chủ động + Gọi kiểm tra nhanh';
+    let zaloHeader = '[SmartPay Tổng kết & Hỗ trợ]';
+    let zaloClosing = 'Quán mình cần kiểm tra thiết bị hay bổ sung bảng QR mới cứ nhắn em ghé hỗ trợ ngay nhé!';
+
+    if (sc.priority === 'P1 - Khẩn cấp') {
+      slaText = m.fail >= 3
+        ? 'SLA: Xử lý khẩn trong 2–4 giờ (Ưu tiên kỹ thuật)'
+        : 'SLA: Liên hệ xác minh trong 2–4 giờ';
+      slaClass = 'sla-badge--urgent';
+      channel = m.fail >= 3
+        ? 'Gọi điện trực tiếp + Điều phối kỹ thuật tận nơi'
+        : 'Gọi điện xác minh + Ghé thăm điểm bán trong ca';
+      zaloHeader = '[SmartPay Hỗ trợ Khẩn]';
+      zaloClosing = 'Anh/chị phản hồi tin nhắn hoặc nghe máy giúp em để bên em hỗ trợ dứt điểm ngay hôm nay nhé!';
+    } else if (sc.upsell !== 'NO') {
+      slaText = 'SLA: Tư vấn mở rộng trong 48 giờ';
+      slaClass = 'sla-badge--upsell';
+      channel = 'Gọi chúc mừng tăng trưởng + Gửi đề xuất qua Zalo';
+      zaloHeader = '[SmartPay Chúc mừng Tăng trưởng]';
+      zaloClosing = 'Em xin phép gửi thông tin gói ưu đãi phù hợp với đà tăng trưởng của quán qua Zalo để anh/chị tham khảo nhé!';
+    }
+
+    const zaloMetricBullet = sc.upsell !== 'NO'
+      ? `• Ghi nhận tuần này: doanh số đạt ${formatShortVND(ai.citedGmv)} (${formatPct(sc.gmvChangePct)} so với TB 4 tuần, ${m.tx} đơn giao dịch thông suốt).`
+      : `• Ghi nhận tuần này: doanh số ${formatShortVND(ai.citedGmv)} (${formatPct(sc.gmvChangePct)} so với TB 4 tuần; ${ai.citedDays} ngày chưa phát sinh đơn mới${m.fail > 0 ? `, ${m.fail} GD lỗi` : ''}).`;
+
+    const zaloMessage = [
+      `${zaloHeader} Chào anh/chị ${m.name}, em là ${ownerName} phụ trách hỗ trợ điểm bán bên SmartPay.`,
+      zaloMetricBullet,
+      `• Hướng hỗ trợ ưu tiên: ${ai.action}.`,
+      zaloClosing
+    ].join('\n');
+
+    return {
+      profileSummary,
+      linkedCodes,
+      diagnosis: ai.rootCause,
+      nextBestAction: ai.action,
+      slaText,
+      slaClass,
+      channel,
+      allowSalesCall: true,
+      callScript: ai.script,
+      zaloMessage,
+      itTicketTemplate: null
+    };
+  }
+
+  function buildMerchantRecommendation(m, scInput) {
+    const sc = scInput || computeScore(m);
+    const monthlyBase = (m.gmv4w || 0) * 4;
+
+    // 1. SYNC_ERROR -> Locked pending data sync
+    if (sc.priority === 'SYS - Kiểm tra đồng bộ') {
+      return {
+        status: 'LOCKED_SYNC_ERROR',
+        categoryTag: 'Tạm khóa đề xuất chờ đồng bộ',
+        badgeClass: 'badge--sync',
+        packageName: 'Tạm khóa mọi gói đề xuất Giữ chân / Bán chéo — Chờ khôi phục đồng bộ dữ liệu',
+        offerDetails: 'Dữ liệu giao dịch tuần hiện tại đang trống (SYNC_ERROR). Hệ thống khóa đề xuất sản phẩm để tránh chào sai gói hoặc hiểu nhầm khách ngừng sử dụng.',
+        upliftType: 'NA',
+        upliftEyebrow: 'Expected Uplift (Tác động dự kiến)',
+        monthlyBaselineGmv: monthlyBase,
+        upliftRate: null,
+        expectedMonthlyVnd: null,
+        displayUplift: 'N/A (Chờ đồng bộ)',
+        upliftSubtext: `Nền lịch sử: ${formatShortVND(m.gmv4w)}/tuần (${formatShortVND(monthlyBase)}/tháng)`,
+        boxStyle: 'uplift-box--locked',
+        formulaNote: `Công thức minh bạch: Expected Uplift = N/A khi sync_status = SYNC_ERROR (gmv_avg_4w lịch sử = ${formatVND(m.gmv4w)}/tuần). Hệ thống chỉ ước tính Uplift sau khi dữ liệu tuần hiện tại đồng bộ thành công. Đây là ước tính mô phỏng tham khảo, không phải cam kết doanh thu.`
+      };
+    }
+
+    // 2. P1 High Risk -> Retention & Technical Recovery / Win-back
+    if (sc.priority === 'P1 - Khẩn cấp') {
+      const isTechIssue = m.fail >= 3;
+      const rate = isTechIssue ? 0.70 : 0.55;
+      const pctLabel = isTechIssue ? '70%' : '55%';
+      const expectedVnd = Math.round(monthlyBase * rate);
+
+      return {
+        status: isTechIssue ? 'RETENTION_TECH_P1' : 'RETENTION_WINBACK_P1',
+        categoryTag: 'Giữ chân & Phục hồi kỹ thuật (P1)',
+        badgeClass: 'badge--p1',
+        packageName: isTechIssue
+          ? `Gói Cứu hộ Thiết bị ${m.product_tier} Trong Ngày + Cấp Bộ QR & Loa Dự Phòng Miễn Phí`
+          : 'Gói Giữ Chân Win-Back: Ưu Đãi Phí Giao Dịch 30 Ngày & Bảo Trì Thiết Bị Tận Nơi',
+        offerDetails: isTechIssue
+          ? 'Miễn 100% phí kỹ thuật kiểm tra/đổi thiết bị tận nơi trong 2–4 giờ; kích hoạt ngay mã QR dự phòng không gián đoạn thanh toán; tặng kiểm tra định kỳ sóng 4G/pin.'
+          : 'Áp dụng ưu đãi giảm phí MDR có điều kiện trong 30 ngày khi điểm bán giao dịch trở lại; hỗ trợ in mới bộ ấn phẩm quầy thu ngân & đối soát doanh thu tự động.',
+        upliftType: 'PROTECTED_GMV',
+        upliftEyebrow: 'Expected Uplift · GMV rủi ro bảo vệ/tháng',
+        monthlyBaselineGmv: monthlyBase,
+        upliftRate: rate,
+        expectedMonthlyVnd: expectedVnd,
+        displayUplift: `${formatVND(expectedVnd)}/tháng`,
+        upliftSubtext: `Bảo vệ ~${pctLabel} dòng tiền nền tháng (${formatShortVND(monthlyBase)}/tháng)`,
+        boxStyle: 'uplift-box--retention',
+        formulaNote: `Công thức minh bạch: GMV rủi ro bảo vệ dự kiến/tháng = (gmv_avg_4w × 4 tuần) × ${pctLabel} hệ số khôi phục nhóm P1 = (${formatVND(m.gmv4w)} × 4) × ${pctLabel} = ${formatVND(expectedVnd)}/tháng. Đây là ước tính mô phỏng tham khảo từ dữ liệu giả lập, không phải cam kết doanh thu.`
+      };
+    }
+
+    // 3. P2 Medium Risk -> Early Retention & Activation
+    if (sc.priority === 'P2 - Cảnh báo sớm') {
+      const rate = 0.45;
+      const expectedVnd = Math.round(monthlyBase * rate);
+      return {
+        status: 'RETENTION_EARLY_P2',
+        categoryTag: 'Giữ chân sớm & Ổn định vận hành (P2)',
+        badgeClass: 'badge--p2',
+        packageName: m.product_tier.includes('SmartPOS')
+          ? 'Gói Chăm Sóc Sớm SmartPOS: Tối Ưu Kết Nối 4G/Wi-Fi + Bổ Sung Bảng QR Giờ Cao Điểm'
+          : 'Gói Kích Hoạt Quầy Thu Ngân: Thay Mới Standee QR Chống Nước & Kiểm Tra Loa Báo Tiền',
+        offerDetails: 'Kiểm tra sức khỏe thiết bị trong 24 giờ; hướng dẫn nhanh nhân viên ca mới thao tác thu ngân chuẩn & bật thông báo tổng kết doanh thu cuối ngày trên SHOP SmartPay.',
+        upliftType: 'PROTECTED_GMV',
+        upliftEyebrow: 'Expected Uplift · GMV rủi ro bảo vệ/tháng',
+        monthlyBaselineGmv: monthlyBase,
+        upliftRate: rate,
+        expectedMonthlyVnd: expectedVnd,
+        displayUplift: `${formatVND(expectedVnd)}/tháng`,
+        upliftSubtext: `Bảo vệ ~45% dòng tiền nền tháng (${formatShortVND(monthlyBase)}/tháng)`,
+        boxStyle: 'uplift-box--retention',
+        formulaNote: `Công thức minh bạch: GMV rủi ro bảo vệ dự kiến/tháng = (gmv_avg_4w × 4 tuần) × 45% hệ số ngăn suy giảm sớm P2 = (${formatVND(m.gmv4w)} × 4) × 45% = ${formatVND(expectedVnd)}/tháng. Đây là ước tính mô phỏng tham khảo từ dữ liệu giả lập, không phải cam kết doanh thu.`
+      };
+    }
+
+    // 4. Upsell SmartPOS (QR + Loa -> SmartPOS)
+    if (sc.upsell === 'UPSELL_SMARTPOS') {
+      const rate = 0.15;
+      const expectedVnd = Math.round(monthlyBase * rate);
+      return {
+        status: 'UPSELL_SMARTPOS',
+        categoryTag: 'Bán chéo · Nâng cấp SmartPOS',
+        badgeClass: 'badge--upsell-pos',
+        packageName: 'Gói Nâng Cấp Máy SmartPOS Đa Năng (Thẻ Nội Địa, Quốc Tế, NFC & In Hóa Đơn Nhanh)',
+        offerDetails: 'Miễn phí lắp đặt tận nơi & ưu đãi phí thuê bao thiết bị 3 tháng đầu cho điểm bán tăng trưởng tốt (GMV ≥ 30 triệu/tuần); mở rộng đón nhóm khách thanh toán thẻ.',
+        upliftType: 'GROWTH_GMV',
+        upliftEyebrow: 'Expected Uplift · GMV tăng thêm/tháng',
+        monthlyBaselineGmv: monthlyBase,
+        upliftRate: rate,
+        expectedMonthlyVnd: expectedVnd,
+        displayUplift: `+${formatVND(expectedVnd)}/tháng (+15%)`,
+        upliftSubtext: `Tăng thêm +15%/tháng trên nền ${formatShortVND(monthlyBase)}/tháng`,
+        boxStyle: 'uplift-box--growth',
+        formulaNote: `Công thức minh bạch: GMV tăng thêm dự kiến/tháng = (gmv_avg_4w × 4 tuần) × 15% hệ số mở rộng phương thức quẹt thẻ = (${formatVND(m.gmv4w)} × 4) × 15% = +${formatVND(expectedVnd)}/tháng. Đây là ước tính mô phỏng tham khảo (khung +12% đến +20%/tháng), không phải cam kết doanh thu.`
+      };
+    }
+
+    // 5. Upsell SmartSME (SmartPOS -> SmartSME working capital)
+    if (sc.upsell === 'UPSELL_SMARTSME') {
+      const rate = 0.18;
+      const expectedVnd = Math.round(monthlyBase * rate);
+      return {
+        status: 'UPSELL_SMARTSME',
+        categoryTag: 'Bán chéo · Vốn lưu động SmartSME',
+        badgeClass: 'badge--upsell-sme',
+        packageName: 'Gói Giải Pháp Tài Chính SmartSME — Ứng Vốn Nhập Hàng Xét Duyệt Theo Dòng Tiền POS',
+        offerDetails: 'Xét duyệt hạn mức nhanh dựa trên lịch sử giao dịch SmartPOS tăng trưởng ổn định; hỗ trợ xoay vòng vốn nhập hàng mùa cao điểm và đối soát khấu trừ linh hoạt.',
+        upliftType: 'GROWTH_GMV',
+        upliftEyebrow: 'Expected Uplift · GMV tăng thêm/tháng',
+        monthlyBaselineGmv: monthlyBase,
+        upliftRate: rate,
+        expectedMonthlyVnd: expectedVnd,
+        displayUplift: `+${formatVND(expectedVnd)}/tháng (+18%)`,
+        upliftSubtext: `Tăng thêm +18%/tháng trên nền ${formatShortVND(monthlyBase)}/tháng`,
+        boxStyle: 'uplift-box--growth',
+        formulaNote: `Công thức minh bạch: GMV tăng thêm dự kiến/tháng = (gmv_avg_4w × 4 tuần) × 18% hệ số mở rộng vòng quay hàng hóa = (${formatVND(m.gmv4w)} × 4) × 18% = +${formatVND(expectedVnd)}/tháng. Đây là ước tính mô phỏng tham khảo (khung +12% đến +20%/tháng), không phải cam kết doanh thu.`
+      };
+    }
+
+    // 6. Anti-Duplicate Block (e.g. SP-HCM-018: SmartPOS + SmartSME & high growth)
+    if (m.product_tier === 'SmartPOS + SmartSME' && typeof sc.gmvChangePct === 'number' && sc.gmvChangePct >= 0.2 && m.gmv >= 30000000) {
+      return {
+        status: 'BLOCKED_ANTI_DUP',
+        categoryTag: 'Chặn chào trùng (Anti-Duplicate)',
+        badgeClass: 'badge--sync',
+        packageName: 'Chặn chào trùng — Điểm bán đã sử dụng trọn bộ cao nhất (SmartPOS + SmartSME)',
+        offerDetails: 'Doanh số vượt ngưỡng tăng trưởng (+20% & ≥ 30 triệu/tuần) nhưng khách hàng đã kích hoạt đầy đủ cả SmartPOS và SmartSME. Hệ thống khóa cờ Upsell để tránh làm phiền khách hàng.',
+        upliftType: 'ZERO',
+        upliftEyebrow: 'Expected Uplift (Chặn chào trùng)',
+        monthlyBaselineGmv: monthlyBase,
+        upliftRate: 0,
+        expectedMonthlyVnd: 0,
+        displayUplift: '0 đ (Đã tối ưu gói)',
+        upliftSubtext: `Đang vận hành trọn gói trên nền ${formatShortVND(monthlyBase)}/tháng`,
+        boxStyle: 'uplift-box--locked',
+        formulaNote: `Công thức minh bạch: Expected Uplift = 0 đ do quy tắc Anti-Duplicate gán Upsell_Flag = NO khi product_tier = "SmartPOS + SmartSME" (gmv_avg_4w = ${formatVND(m.gmv4w)}/tuần). Đây là ước tính mô phỏng tham khảo, không phải cam kết doanh thu.`
+      };
+    }
+
+    // 7. Stable P3 (Low risk, below upsell threshold)
+    return {
+      status: 'STABLE_NO_OFFER',
+      categoryTag: 'Duy trì ổn định (P3)',
+      badgeClass: 'badge--p3',
+      packageName: `Duy trì gói ${m.product_tier} hiện tại & Chăm sóc tự động qua SHOP SmartPay`,
+      offerDetails: 'Điểm bán giao dịch đều đặn, rủi ro rời bỏ thấp và chưa chạm ngưỡng đề xuất nâng cấp (+20% tăng trưởng & GMV ≥ 30 triệu/tuần). Tiếp tục nuôi dưỡng tự động không tốn ca gọi Sales.',
+      upliftType: 'ZERO',
+      upliftEyebrow: 'Expected Uplift (Nhóm ổn định)',
+      monthlyBaselineGmv: monthlyBase,
+      upliftRate: 0,
+      expectedMonthlyVnd: 0,
+      displayUplift: '0 đ (Duy trì nền)',
+      upliftSubtext: `Dòng tiền nền ổn định: ${formatShortVND(monthlyBase)}/tháng`,
+      boxStyle: 'uplift-box--locked',
+      formulaNote: `Công thức minh bạch: Expected Uplift = 0 đ đối với nhóm P3 Ổn định chưa phát sinh rủi ro rời bỏ hoặc tín hiệu bán chéo (gmv_avg_4w = ${formatVND(m.gmv4w)}/tuần). Đây là ước tính mô phỏng tham khảo, không phải cam kết doanh thu.`
+    };
+  }
+
   function getEnrichedMerchants() {
     const items = state.merchants.map(m => {
       const scoring = computeScore(m);
@@ -1058,7 +1344,9 @@
       const reasonCodes = buildReasonCodes(m, scoring);
       const ai = getEffectiveAiOutput(m, scoring);
       const audit = ai ? evaluateAudit(m, scoring, ai) : null;
-      return { ...m, scoring, riskTier, reasonCodes, ai, audit };
+      const salesAssistant = buildSalesAssistantPlan(m, scoring, reasonCodes, ai);
+      const recommendation = buildMerchantRecommendation(m, scoring);
+      return { ...m, scoring, riskTier, reasonCodes, ai, audit, salesAssistant, recommendation };
     });
 
     const rank = item => {
@@ -1724,17 +2012,41 @@
     renderMerchantDetail();
   }
 
-  function saveSalesFeedback(merchantId) {
-    const outcomeEl = document.getElementById('fb-outcome-' + merchantId);
-    const noteEl = document.getElementById('fb-note-' + merchantId);
-    const status = outcomeEl ? outcomeEl.value : 'Đã cử kỹ thuật kiểm tra thiết bị';
-    const note = noteEl ? noteEl.value.trim() : '';
+  function saveSalesFeedback(merchantId, overridePayload) {
+    let channel = 'Đã gọi điện';
+    let status = 'Đã cử kỹ thuật kiểm tra thiết bị';
+    let note = '';
+
+    if (overridePayload && typeof overridePayload === 'object') {
+      channel = overridePayload.channel || channel;
+      status = overridePayload.status || status;
+      note = overridePayload.note || '';
+    } else if (typeof document !== 'undefined') {
+      const channelEl = document.getElementById('fb-channel-' + merchantId);
+      const outcomeEl = document.getElementById('fb-outcome-' + merchantId);
+      const noteEl = document.getElementById('fb-note-' + merchantId);
+      if (channelEl) channel = channelEl.value;
+      if (outcomeEl) status = outcomeEl.value;
+      if (noteEl) note = noteEl.value.trim();
+    }
+
     const now = new Date();
     const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    state.feedbacks[merchantId] = { status, note, timestamp: timeStr };
+    state.feedbacks[merchantId] = { channel, status, note, timestamp: timeStr };
     persistFeedbacksToStorage();
-    showToast(`Đã lưu phản hồi cho ${merchantId} (${status})!`, 'success');
-    renderCockpit();
+    if (typeof document !== 'undefined') {
+      showToast(`Đã lưu kết quả chăm sóc ${merchantId} (${channel} · ${status})!`, 'success');
+      renderCockpit();
+    }
+  }
+
+  function clearSalesFeedback(merchantId) {
+    delete state.feedbacks[merchantId];
+    persistFeedbacksToStorage();
+    if (typeof document !== 'undefined') {
+      showToast(`Đã xóa trạng thái xử lý của ${merchantId}.`, 'success');
+      renderCockpit();
+    }
   }
 
   function renderCockpit() {
@@ -1745,8 +2057,13 @@
     const filtered = getFilteredMerchants();
     renderFilterStatus(filtered.length, totalCount);
 
+    const handledInDataset = state.merchants.filter(m => Boolean(state.feedbacks[m.id])).length;
     const countBadge = document.getElementById('list-count-badge');
-    if (countBadge) countBadge.textContent = `${filtered.length} / ${totalCount} điểm bán`;
+    if (countBadge) {
+      countBadge.textContent = handledInDataset > 0
+        ? `${filtered.length} / ${totalCount} điểm bán · Đã xử lý ${handledInDataset}`
+        : `${filtered.length} / ${totalCount} điểm bán`;
+    }
 
     if (filtered.length > 0 && !filtered.some(m => m.id === state.selectedMerchantId)) {
       state.selectedMerchantId = filtered[0].id;
@@ -1801,7 +2118,7 @@
               ${fb ? `
                 <div class="merchant-feedback-strip">
                   ${icon('check', 'icon-sm')}
-                  <span>${escapeHtml(fb.timestamp)} — ${escapeHtml(fb.status)}</span>
+                  <span>Đã xử lý (${escapeHtml(fb.channel || 'Sales')}) &bull; ${escapeHtml(fb.timestamp)} — ${escapeHtml(fb.status)}${fb.note ? ' · ' + escapeHtml(fb.note) : ''}</span>
                 </div>
               ` : ''}
             </div>
@@ -1856,6 +2173,293 @@
     `;
   }
 
+  function renderRecommendationSectionHtml(m) {
+    const rec = m.recommendation;
+    return `
+      <section class="subsystem-section" aria-label="Merchant Recommendation và Expected Uplift">
+        <div class="subsystem-header">
+          <div class="subsystem-title">
+            ${icon('package', 'icon-sm')}
+            <span>Merchant Recommendation &amp; Expected Uplift</span>
+          </div>
+          <span class="badge ${rec.badgeClass}">${escapeHtml(rec.categoryTag)}</span>
+        </div>
+
+        <div class="subsystem-body">
+          <div class="rec-grid">
+            <div class="rec-offer-box">
+              <div>
+                <div class="section-eyebrow">Gói giải pháp / Ưu đãi đề xuất theo phân khúc</div>
+                <div class="rec-package-name" style="margin-top:4px">${escapeHtml(rec.packageName)}</div>
+                <p class="rec-offer-desc" style="margin-top:6px">${escapeHtml(rec.offerDetails)}</p>
+              </div>
+              <div style="font-size:11px;color:#64748B">
+                Gói hiện tại: <strong style="color:#334155">${escapeHtml(m.product_tier)}</strong>
+                &bull; Nền TB 4 tuần (<code class="mono">gmv_avg_4w</code>): <strong style="color:#334155" class="tabular-nums">${formatVND(m.gmv4w)}/tuần</strong>
+              </div>
+            </div>
+
+            <div class="uplift-box ${rec.boxStyle} tabular-nums">
+              <div class="uplift-eyebrow">${escapeHtml(rec.upliftEyebrow)}</div>
+              <div class="uplift-value">${escapeHtml(rec.displayUplift)}</div>
+              <div class="uplift-sub">${escapeHtml(rec.upliftSubtext)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rec-formula-bar tabular-nums">
+          ${escapeHtml(rec.formulaNote)}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderSalesFeedbackSectionHtml(m) {
+    const fb = state.feedbacks[m.id];
+    const isSyncError = m.scoring.priority === 'SYS - Kiểm tra đồng bộ';
+    const isUpsell = m.scoring.upsell !== 'NO';
+
+    const channels = isSyncError
+      ? ['Phiếu kỹ thuật IT', 'Kiểm tra nội bộ']
+      : ['Đã gọi điện', 'Đã nhắn Zalo', 'Ghé thăm trực tiếp'];
+
+    const outcomes = isSyncError
+      ? [
+          'Đã chuyển phiếu IT kiểm tra đồng bộ',
+          'Đã khôi phục kết nối thiết bị — Chờ chốt số liệu'
+        ]
+      : isUpsell
+      ? [
+          'Chủ quán quan tâm nâng cấp SmartPOS / SmartSME',
+          'Đã gửi bảng phí & hẹn tư vấn lại',
+          'Chưa có nhu cầu mở rộng ở thời điểm này'
+        ]
+      : [
+          'Đã cử kỹ thuật kiểm tra thiết bị',
+          'Quán nghỉ tạm thời (Báo động giả)',
+          'Đang dùng đối thủ — Đã tư vấn gói giữ chân',
+          'Đã hướng dẫn lại thu ngân & khôi phục giao dịch'
+        ];
+
+    return `
+      <div class="subtle-box">
+        <div class="flex-between">
+          <span style="font-size:12px;font-weight:700;color:#1E293B">Ghi nhận kết quả chăm sóc của Sales (Lưu bền localStorage)</span>
+          <span class="text-faint" style="font-size:11px">Đồng bộ tức thì lên hàng đợi</span>
+        </div>
+
+        ${fb ? `
+          <div class="saved-feedback-banner">
+            <div class="flex-wrap-gap">
+              ${icon('check-circle-2', 'icon-sm')}
+              <span><strong>${escapeHtml(fb.channel || 'Sales')}</strong> &bull; ${escapeHtml(fb.timestamp)} — ${escapeHtml(fb.status)}${fb.note ? ` ("${escapeHtml(fb.note)}")` : ''}</span>
+            </div>
+            <button type="button" onclick="clearSalesFeedback('${escapeHtml(m.id)}')" class="btn btn-xs btn-outline" title="Xóa trạng thái đã lưu">
+              ${icon('trash-2', 'icon-sm')}
+              <span>Xóa</span>
+            </button>
+          </div>
+        ` : ''}
+
+        <div class="feedback-row">
+          <select id="fb-channel-${escapeHtml(m.id)}" aria-label="Kênh liên hệ" class="select-control">
+            ${channels.map(ch => `<option value="${escapeHtml(ch)}" ${fb && fb.channel === ch ? 'selected' : ''}>${escapeHtml(ch)}</option>`).join('')}
+          </select>
+          <select id="fb-outcome-${escapeHtml(m.id)}" aria-label="Kết quả xử lý" class="select-control">
+            ${outcomes.map(out => `<option value="${escapeHtml(out)}" ${fb && fb.status === out ? 'selected' : ''}>${escapeHtml(out)}</option>`).join('')}
+          </select>
+          <input id="fb-note-${escapeHtml(m.id)}" type="text" value="${escapeHtml((fb && fb.note) || '')}" placeholder="Ghi chú thực tế..." class="input-control" />
+          <button type="button" onclick="saveSalesFeedback('${escapeHtml(m.id)}')" class="btn btn-dark">Lưu kết quả</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSalesAssistantSectionHtml(m) {
+    const sc = m.scoring;
+    const sa = m.salesAssistant;
+    const isSyncError = sc.priority === 'SYS - Kiểm tra đồng bộ';
+    const linkedChipsHtml = sa.linkedCodes.map(code =>
+      `<span class="badge badge--p3 mono" style="font-size:10px">${escapeHtml(code)}</span>`
+    ).join('');
+
+    let scriptsAreaHtml = '';
+
+    if (isSyncError) {
+      scriptsAreaHtml = `
+        <div class="sync-guard-banner">
+          <strong>Khóa an toàn vận hành (SYNC_ERROR):</strong> Tuyệt đối <strong>KHÔNG gọi chào bán</strong> hoặc hỏi doanh số tuần này với chủ quán để tránh báo động nhầm. Vui lòng chuyển phiếu kiểm tra kỹ thuật trước.
+        </div>
+        <div class="script-card">
+          <div class="script-card-header">
+            <div class="flex-wrap-gap" style="font-size:12px;font-weight:600;color:#1E293B">
+              ${icon('shield-alert', 'icon-sm')}
+              <span>Mẫu phiếu yêu cầu IT đối soát đồng bộ</span>
+            </div>
+            <button type="button" onclick="copySalesText('${escapeHtml(m.id)}', 'it_ticket')" class="btn btn-xs btn-dark">
+              ${icon('copy', 'icon-sm')}
+              <span>Sao chép phiếu IT</span>
+            </button>
+          </div>
+          <div class="script-card-body script-card-body--preline">${escapeHtml(sa.itTicketTemplate)}</div>
+        </div>
+      `;
+    } else if (sc.triggerAI !== 'YES' || !m.ai) {
+      const isFullPackage = m.product_tier === 'SmartPOS + SmartSME' && sc.gmvChangePct >= 0.2 && m.gmv >= 30000000;
+      scriptsAreaHtml = `
+        <div class="subtle-box flex-between">
+          <span style="font-size:12px;color:#334155">
+            ${isFullPackage
+              ? '<strong>Chế độ Anti-Duplicate:</strong> Đã khóa kịch bản gọi chào bán chéo vì điểm bán đang dùng trọn bộ cao nhất (SmartPOS + SmartSME).'
+              : '<strong>Tối ưu chi phí AI (Trigger_AI = NO):</strong> Điểm bán ổn định — không tốn lượt gọi LLM và không cần Sales gọi điện thủ công.'}
+          </span>
+          <span class="badge badge--sync mono">Trigger_AI = NO</span>
+        </div>
+        <div class="script-card">
+          <div class="script-card-header">
+            <div class="flex-wrap-gap" style="font-size:12px;font-weight:600;color:#1E293B">
+              ${icon('message-square', 'icon-sm')}
+              <span>Mẫu tin nhắn Zalo gửi tổng kết tuần (Tùy chọn chăm sóc nhẹ)</span>
+            </div>
+            <button type="button" onclick="copySalesText('${escapeHtml(m.id)}', 'zalo')" class="btn btn-xs btn-outline">
+              ${icon('copy', 'icon-sm')}
+              <span>Sao chép tin Zalo</span>
+            </button>
+          </div>
+          <div class="script-card-body script-card-body--preline">${escapeHtml(sa.zaloMessage)}</div>
+        </div>
+      `;
+    } else {
+      const ai = m.ai;
+      const audit = m.audit;
+      const isAuditBlocked = audit.status !== 'PASS';
+      const sensors = [
+        { code: 'KT1', label: 'Đối tượng', ok: audit.kt1 },
+        { code: 'KT2', label: 'Khớp VND', ok: audit.kt2 },
+        { code: 'KT3', label: 'Khớp ngày', ok: audit.kt3 },
+        { code: 'KT4', label: 'Logic SP', ok: audit.kt4 },
+        { code: 'KT5', label: 'Chính sách', ok: audit.kt5 },
+        { code: 'KT6', label: '3 Insights', ok: audit.kt6 }
+      ];
+
+      scriptsAreaHtml = `
+        <div class="scripts-grid">
+          <!-- Phone Call Script -->
+          <div class="script-card ${isAuditBlocked ? 'script-card--blocked' : ''}">
+            <div class="script-card-header">
+              <div class="flex-wrap-gap" style="font-size:12px;font-weight:600;color:#1E293B">
+                ${icon('phone', 'icon-sm')}
+                <span>Kịch bản gọi điện</span>
+                <span class="text-faint tabular-nums" style="font-size:11px;font-weight:400">(${sa.callScript.length} ký tự)</span>
+              </div>
+              ${isAuditBlocked ? `
+                <button type="button" disabled title="Đã khóa xuất bản do không đạt 6/6 tiêu chí Audit_Gate" class="btn btn-xs btn-locked">
+                  ${icon('lock', 'icon-sm')}
+                  <span>Đã khóa</span>
+                </button>
+              ` : `
+                <button type="button" onclick="copySalesText('${escapeHtml(m.id)}', 'call')" class="btn btn-xs btn-primary">
+                  ${icon('copy', 'icon-sm')}
+                  <span>Sao chép kịch bản gọi</span>
+                </button>
+              `}
+            </div>
+            <div class="script-card-body">${escapeHtml(sa.callScript)}</div>
+          </div>
+
+          <!-- Zalo Message Template -->
+          <div class="script-card ${isAuditBlocked ? 'script-card--blocked' : ''}">
+            <div class="script-card-header">
+              <div class="flex-wrap-gap" style="font-size:12px;font-weight:600;color:#1E293B">
+                ${icon('message-square', 'icon-sm')}
+                <span>Mẫu tin nhắn Zalo</span>
+              </div>
+              ${isAuditBlocked ? `
+                <button type="button" disabled title="Đã khóa xuất bản do không đạt 6/6 tiêu chí Audit_Gate" class="btn btn-xs btn-locked">
+                  ${icon('lock', 'icon-sm')}
+                  <span>Đã khóa</span>
+                </button>
+              ` : `
+                <button type="button" onclick="copySalesText('${escapeHtml(m.id)}', 'zalo')" class="btn btn-xs btn-outline">
+                  ${icon('copy', 'icon-sm')}
+                  <span>Sao chép tin Zalo</span>
+                </button>
+              `}
+            </div>
+            <div class="script-card-body script-card-body--preline">${escapeHtml(sa.zaloMessage)}</div>
+          </div>
+        </div>
+
+        <div class="audit-strip ${audit.status === 'PASS' ? '' : 'audit-strip--fail'}">
+          <div class="flex-between">
+            <div class="flex-wrap-gap" style="font-size:12px;font-weight:600;color:${audit.status === 'PASS' ? '#1E293B' : '#991B1B'}">
+              <span class="dot ${audit.status === 'PASS' ? 'dot--emerald' : 'dot--red'}"></span>
+              <span>Đối soát tự động (Audit_Gate): ${audit.passedCount}/6 tiêu chí</span>
+            </div>
+            <span style="font-size:11px;${audit.status === 'PASS' ? 'color:#64748B' : 'color:#B91C1C;font-weight:600'}">${escapeHtml(audit.note)}</span>
+          </div>
+          <div class="flex-wrap-gap tabular-nums" style="margin-top:6px;font-size:11px;color:#475569;column-gap:20px">
+            <span>
+              Doanh số trích dẫn:
+              <strong style="${audit.kt2 ? 'color:#0F172A' : 'color:#B91C1C;text-decoration:underline'}">${formatVND(ai.citedGmv)}</strong>
+              <span class="text-faint">(Gốc: ${formatVND(m.gmv)})</span>
+            </span>
+            <span>
+              Ngày ngừng GD trích dẫn:
+              <strong style="${audit.kt3 ? 'color:#0F172A' : 'color:#B91C1C;text-decoration:underline'}">${ai.citedDays} ngày</strong>
+              <span class="text-faint">(Gốc: ${m.days} ngày)</span>
+            </span>
+          </div>
+          <div class="sensor-chips">
+            ${sensors.map(s => `
+              <span class="sensor-chip ${s.ok ? '' : 'sensor-chip--fail'}">
+                ${s.code} ${s.label}: ${s.ok ? 'Đạt' : 'Lỗi'}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <section class="subsystem-section" aria-label="Sales AI Assistant">
+        <div class="subsystem-header">
+          <div class="subsystem-title">
+            ${icon('phone', 'icon-sm')}
+            <span>Sales AI Assistant — Hồ sơ &amp; Next Best Action</span>
+          </div>
+          <span class="sla-badge ${sa.slaClass}">
+            ${icon('clock', 'icon-sm')}
+            <span>${escapeHtml(sa.slaText)}</span>
+          </span>
+        </div>
+
+        <div class="subsystem-body stack-md">
+          <div class="profile-summary-box">
+            <strong style="color:#0F172A">Hồ sơ tóm tắt:</strong> ${escapeHtml(sa.profileSummary)}
+          </div>
+
+          <div class="diag-grid">
+            <div class="subtle-box stack-sm">
+              <div class="section-eyebrow">Chẩn đoán nguyên nhân (Liên kết Reason Codes)</div>
+              <p style="font-size:12px;color:#1E293B;line-height:1.55">${escapeHtml(sa.diagnosis)}</p>
+              <div class="flex-wrap-gap">${linkedChipsHtml}</div>
+            </div>
+            <div class="subtle-box stack-sm">
+              <div class="section-eyebrow">Next Best Action (Hành động ưu tiên)</div>
+              <p style="font-size:12px;font-weight:700;color:#0F172A;line-height:1.55">${escapeHtml(sa.nextBestAction)}</p>
+              <div style="font-size:11px;color:#475569">
+                Kênh thực thi: <strong style="color:#1E293B">${escapeHtml(sa.channel)}</strong>
+              </div>
+            </div>
+          </div>
+
+          ${scriptsAreaHtml}
+        </div>
+      </section>
+    `;
+  }
+
   function renderMerchantDetail() {
     const container = document.getElementById('merchant-detail');
     if (!container) return;
@@ -1868,9 +2472,7 @@
     }
 
     const sc = m.scoring;
-    const isSyncError = sc.priority === 'SYS - Kiểm tra đồng bộ';
     const scoreCls = getScoreColorClass(sc.score);
-    const fb = state.feedbacks[m.id];
 
     const barHtml = (label, val, max, barMod) => {
       const safeVal = typeof val === 'number' ? val : 0;
@@ -1888,129 +2490,19 @@
       `;
     };
 
-    let bodySection = '';
+    const salesWorkspaceHtml = `
+      <div class="stack-md">
+        ${renderSalesAssistantSectionHtml(m)}
+        ${renderRecommendationSectionHtml(m)}
+        ${renderSalesFeedbackSectionHtml(m)}
+      </div>
+    `;
 
-    if (isSyncError) {
-      bodySection = `
-        <div class="subtle-box stack-sm">
-          <div class="flex-between">
-            <span style="font-size:12px;font-weight:700">Tạm giữ dữ liệu (SYNC_ERROR) — Không đẩy vào hàng đợi Sales</span>
-            <span class="badge badge--sync mono">Trigger_AI = NO</span>
-          </div>
-          <p style="font-size:12px;color:#475569;line-height:1.6">
-            Trường ngày ngừng giao dịch, doanh số và số đơn đang để trống do gián đoạn đồng bộ (khác với giá trị <code style="background:#fff;padding:1px 4px;border:1px solid #E2E8F0;border-radius:3px">0</code> thực tế tại SP-HCM-002). Hệ thống tự tách sang nhóm kiểm tra kỹ thuật để tránh gọi nhầm khách hàng và không phát sinh chi phí xử lý AI.
-          </p>
-        </div>
-      `;
-    } else if (sc.triggerAI === 'NO') {
-      const isFullPackage = m.product_tier === 'SmartPOS + SmartSME' && sc.gmvChangePct >= 0.2 && m.gmv >= 30000000;
-      bodySection = `
-        <div class="subtle-box stack-sm">
-          <div class="flex-between">
-            <span style="font-size:12px;font-weight:700">
-              ${isFullPackage ? 'Đã sử dụng gói cao nhất — Tắt gợi ý bán chéo trùng lặp' : 'Điểm bán ổn định — Không kích hoạt xử lý AI'}
-            </span>
-            <span class="badge badge--sync mono">Trigger_AI = NO</span>
-          </div>
-          <p style="font-size:12px;color:#475569;line-height:1.6">
-            ${isFullPackage
-              ? `<strong>${escapeHtml(m.name)}</strong> đạt <strong>${formatVND(m.gmv)}</strong> (${formatPct(sc.gmvChangePct)}, vượt ngưỡng 30 triệu &amp; +20%), nhưng đã đăng ký đầy đủ <strong>SmartPOS + SmartSME</strong>. Quy tắc lọc tự gán <code>Upsell_Flag = NO</code> để tránh Sales tư vấn lại dịch vụ khách đang dùng.`
-              : `Mức rủi ro thấp (<strong>${formatScore(sc.score)}/100</strong>) và chưa chạm ngưỡng đề xuất nâng cấp (+20% &amp; ≥ 30 triệu VND). Bỏ qua bước gọi LLM giúp tiết kiệm chi phí vận hành.`}
-          </p>
-        </div>
-      `;
-    } else {
+    let bodySection = salesWorkspaceHtml;
+
+    if (sc.triggerAI === 'YES' && m.ai && m.audit) {
       const ai = m.ai;
-      const audit = m.audit;
-      const isAuditBlocked = audit.status !== 'PASS';
-      const sensors = [
-        { code: 'KT1', label: 'Đối tượng', ok: audit.kt1 },
-        { code: 'KT2', label: 'Khớp VND', ok: audit.kt2 },
-        { code: 'KT3', label: 'Khớp ngày', ok: audit.kt3 },
-        { code: 'KT4', label: 'Logic SP', ok: audit.kt4 },
-        { code: 'KT5', label: 'Chính sách', ok: audit.kt5 },
-        { code: 'KT6', label: '3 Insights', ok: audit.kt6 }
-      ];
-
-      const salesTabHtml = `
-        <div class="stack-md">
-          <div class="diag-grid">
-            <div class="subtle-box">
-              <div class="section-eyebrow">Nhận định nguyên nhân</div>
-              <p style="font-size:12px;color:#1E293B;margin-top:6px;line-height:1.55">${escapeHtml(ai.rootCause)}</p>
-            </div>
-            <div class="subtle-box">
-              <div class="section-eyebrow">Đề xuất xử lý tiếp theo</div>
-              <p style="font-size:12px;font-weight:600;color:#0F172A;margin-top:6px;line-height:1.55">${escapeHtml(ai.action)}</p>
-            </div>
-          </div>
-
-          <div class="script-card ${isAuditBlocked ? 'script-card--blocked' : ''}">
-            <div class="script-card-header">
-              <div style="font-size:12px;font-weight:600;color:#1E293B">
-                Mẫu tin nhắn / kịch bản gọi điện
-                <span class="text-faint tabular-nums" style="font-size:11px;font-weight:400;margin-left:4px">(${ai.script.length} ký tự)</span>
-              </div>
-              ${isAuditBlocked ? `
-                <button type="button" disabled title="Đã khóa xuất bản do không đạt 6/6 tiêu chí Audit_Gate" class="btn btn-xs btn-locked">
-                  ${icon('lock', 'icon-sm')}
-                  <span>Đã khóa (Lỗi kiểm duyệt)</span>
-                </button>
-              ` : `
-                <button type="button" onclick="copyMerchantScript('${escapeHtml(m.id)}')" class="btn btn-xs btn-primary">
-                  ${icon('copy', 'icon-sm')}
-                  <span>Sao chép mẫu</span>
-                </button>
-              `}
-            </div>
-            <div class="script-card-body">${escapeHtml(ai.script)}</div>
-          </div>
-
-          <div class="audit-strip ${audit.status === 'PASS' ? '' : 'audit-strip--fail'}">
-            <div class="flex-between">
-              <div class="flex-wrap-gap" style="font-size:12px;font-weight:600;color:${audit.status === 'PASS' ? '#1E293B' : '#991B1B'}">
-                <span class="dot ${audit.status === 'PASS' ? 'dot--emerald' : 'dot--red'}"></span>
-                <span>Đối soát tự động (Audit_Gate): ${audit.passedCount}/6 tiêu chí</span>
-              </div>
-              <span style="font-size:11px;${audit.status === 'PASS' ? 'color:#64748B' : 'color:#B91C1C;font-weight:600'}">${escapeHtml(audit.note)}</span>
-            </div>
-            <div class="flex-wrap-gap tabular-nums" style="margin-top:6px;font-size:11px;color:#475569;column-gap:20px">
-              <span>
-                Doanh số trích dẫn:
-                <strong style="${audit.kt2 ? 'color:#0F172A' : 'color:#B91C1C;text-decoration:underline'}">${formatVND(ai.citedGmv)}</strong>
-                <span class="text-faint">(Gốc: ${formatVND(m.gmv)})</span>
-              </span>
-              <span>
-                Ngày ngừng GD trích dẫn:
-                <strong style="${audit.kt3 ? 'color:#0F172A' : 'color:#B91C1C;text-decoration:underline'}">${ai.citedDays} ngày</strong>
-                <span class="text-faint">(Gốc: ${m.days} ngày)</span>
-              </span>
-            </div>
-            <div class="sensor-chips">
-              ${sensors.map(s => `
-                <span class="sensor-chip ${s.ok ? '' : 'sensor-chip--fail'}">
-                  ${s.code} ${s.label}: ${s.ok ? 'Đạt' : 'Lỗi'}
-                </span>
-              `).join('')}
-            </div>
-          </div>
-
-          <div style="padding-top:12px;border-top:1px solid #E2E8F0">
-            <div style="font-size:12px;font-weight:600;color:#334155">Cập nhật kết quả chăm sóc</div>
-            <div class="feedback-row">
-              <select id="fb-outcome-${escapeHtml(m.id)}" class="select-control">
-                <option value="Đã cử kỹ thuật kiểm tra thiết bị" ${fb && fb.status === 'Đã cử kỹ thuật kiểm tra thiết bị' ? 'selected' : ''}>Đã cử kỹ thuật kiểm tra thiết bị</option>
-                <option value="Quán nghỉ tạm thời (Báo động giả)" ${fb && fb.status === 'Quán nghỉ tạm thời (Báo động giả)' ? 'selected' : ''}>Quán nghỉ tạm thời (Báo động giả)</option>
-                <option value="Đang dùng đối thủ — Đã tư vấn giữ chân" ${fb && fb.status === 'Đang dùng đối thủ — Đã tư vấn giữ chân' ? 'selected' : ''}>Đang dùng đối thủ — Đã tư vấn giữ chân</option>
-                <option value="Chủ quán quan tâm SmartPOS / SmartSME" ${fb && fb.status === 'Chủ quán quan tâm SmartPOS / SmartSME' ? 'selected' : ''}>Chủ quán quan tâm SmartPOS / SmartSME</option>
-              </select>
-              <input id="fb-note-${escapeHtml(m.id)}" type="text" value="${escapeHtml((fb && fb.note) || '')}" placeholder="Ghi chú sau cuộc gọi..." class="input-control" />
-              <button type="button" onclick="saveSalesFeedback('${escapeHtml(m.id)}')" class="btn btn-dark">Lưu</button>
-            </div>
-          </div>
-        </div>
-      `;
-
+      const isAuditBlocked = m.audit.status !== 'PASS';
       const qaButtons = [
         { key: 'gmv', label: 'Doanh số tuần này?' },
         { key: 'compare', label: 'So với TB 4 tuần?' },
@@ -2067,13 +2559,13 @@
         <div>
           <div class="subtabs">
             <button type="button" onclick="switchDetailSubTab('sales')" class="subtab-btn ${state.detailSubTab === 'sales' ? 'subtab-btn--active' : ''}">
-              Gợi ý cho Sales
+              Trợ lý Sales AI &amp; Đề xuất Gói
             </button>
             <button type="button" onclick="switchDetailSubTab('merchant')" class="subtab-btn ${state.detailSubTab === 'merchant' ? 'subtab-btn--active' : ''}">
               Bản tin Chủ quán (SHOP SmartPay)
             </button>
           </div>
-          ${state.detailSubTab === 'sales' ? salesTabHtml : merchantTabHtml}
+          ${state.detailSubTab === 'sales' ? salesWorkspaceHtml : merchantTabHtml}
         </div>
       `;
     }
@@ -2153,14 +2645,41 @@
     `;
   }
 
-  function copyMerchantScript(merchantId) {
+  function copySalesText(merchantId, mode) {
     const item = getEnrichedMerchants().find(x => x.id === merchantId);
-    if (!item || !item.ai) return;
+    if (!item || !item.salesAssistant) return;
+
     if (item.audit && item.audit.status !== 'PASS') {
       showToast('Đã khóa sao chép vì đầu ra AI đang FAIL Audit Gate!', 'error');
       return;
     }
-    copyTextSafe(item.ai.script, 'kịch bản Sales');
+
+    if (mode === 'call') {
+      if (!item.salesAssistant.callScript) {
+        showToast('Điểm bán này đang khóa kịch bản gọi điện.', 'warning');
+        return;
+      }
+      copyTextSafe(item.salesAssistant.callScript, `kịch bản gọi điện (${merchantId})`);
+      return;
+    }
+
+    if (mode === 'zalo') {
+      if (!item.salesAssistant.zaloMessage) {
+        showToast('Điểm bán này đang khóa mẫu tin nhắn Zalo.', 'warning');
+        return;
+      }
+      copyTextSafe(item.salesAssistant.zaloMessage, `mẫu tin nhắn Zalo (${merchantId})`);
+      return;
+    }
+
+    if (mode === 'it_ticket') {
+      if (!item.salesAssistant.itTicketTemplate) return;
+      copyTextSafe(item.salesAssistant.itTicketTemplate, `phiếu kỹ thuật IT (${merchantId})`);
+    }
+  }
+
+  function copyMerchantScript(merchantId) {
+    copySalesText(merchantId, 'call');
   }
 
   function copyMerchantInsights(merchantId) {
@@ -2655,6 +3174,8 @@
     getRiskTierInfo,
     buildReasonCodes,
     buildDynamicAiOutput,
+    buildSalesAssistantPlan,
+    buildMerchantRecommendation,
     getEnrichedMerchants,
     getFilteredMerchants,
     applyCsvDataset,
@@ -2673,6 +3194,8 @@
     switchDetailSubTab,
     selectMerchantQa,
     saveSalesFeedback,
+    clearSalesFeedback,
+    copySalesText,
     copyMerchantScript,
     copyMerchantInsights,
     resetSandboxPreset,

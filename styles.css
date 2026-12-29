@@ -1405,17 +1405,233 @@ code {
   border-color: var(--red-text);
 }
 
-/* Feedback Form */
+/* ==========================================================================
+   Milestone 3: Sales AI Assistant & Merchant Recommendation / Expected Uplift
+   ========================================================================== */
+
+.subsystem-section {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.subsystem-header {
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.subsystem-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sla-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sla-badge--urgent {
+  background: var(--red-bg);
+  color: var(--red-text);
+  border: 1px solid var(--red-border);
+}
+.sla-badge--early {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border: 1px solid var(--amber-border);
+}
+.sla-badge--upsell {
+  background: var(--emerald-bg);
+  color: var(--emerald-text);
+  border: 1px solid var(--emerald-border);
+}
+.sla-badge--hold {
+  background: #FEF2F2;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
+}
+.sla-badge--routine {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+}
+
+.subsystem-body {
+  padding: 14px;
+}
+
+.profile-summary-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.scripts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 860px) {
+  .scripts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.script-card-body--preline {
+  white-space: pre-line;
+  font-size: 12.5px;
+  line-height: 1.58;
+}
+
+.sync-guard-banner {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  color: #7F1D1D;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Merchant Recommendation & Expected Uplift Card */
+.rec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 14px;
+  align-items: stretch;
+}
+@media (max-width: 768px) {
+  .rec-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rec-offer-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rec-package-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.rec-offer-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.uplift-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.uplift-box--retention {
+  background: var(--sp-orange-soft);
+  border-color: var(--sp-orange-border);
+}
+.uplift-box--growth {
+  background: var(--emerald-bg);
+  border-color: var(--emerald-border);
+}
+.uplift-box--locked {
+  background: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+
+.uplift-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.uplift-value {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+.uplift-box--retention .uplift-value {
+  color: var(--sp-orange-hover);
+}
+.uplift-box--growth .uplift-value {
+  color: var(--emerald-text);
+}
+
+.uplift-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.rec-formula-bar {
+  padding: 9px 14px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-default);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Feedback Form (Milestone 3 Enhanced) */
 .feedback-row {
   display: grid;
-  grid-template-columns: 5fr 5fr 2fr;
+  grid-template-columns: 3fr 5fr 4fr auto;
   gap: 8px;
   margin-top: 8px;
 }
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .feedback-row {
     grid-template-columns: 1fr;
   }
+}
+
+.saved-feedback-banner {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: var(--radius-md);
+  background: var(--emerald-bg);
+  border: 1px solid var(--emerald-border);
+  color: var(--emerald-text);
+  font-size: 11.5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 /* ==========================================================================
